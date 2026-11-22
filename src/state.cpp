@@ -90,6 +90,51 @@ void State::cz(int control, int target) {
     apply_controlled_1q(control, target, {1.0, 0.0, 0.0, -1.0});
 }
 
+// Rx(t) = [[cos(t/2), -i sin(t/2)], [-i sin(t/2), cos(t/2)]]
+void State::rx(int q, double theta) {
+    const double c = std::cos(theta / 2.0);
+    const double s = std::sin(theta / 2.0);
+    apply_1q(q, {c, -kI * s, -kI * s, c});
+}
+
+// Ry(t) = [[cos(t/2), -sin(t/2)], [sin(t/2), cos(t/2)]]
+void State::ry(int q, double theta) {
+    const double c = std::cos(theta / 2.0);
+    const double s = std::sin(theta / 2.0);
+    apply_1q(q, {c, -s, s, c});
+}
+
+// Rz(t) = diag(e^{-it/2}, e^{+it/2})
+void State::rz(int q, double theta) {
+    apply_1q(q, {std::polar(1.0, -theta / 2.0), 0.0, 0.0,
+                 std::polar(1.0, theta / 2.0)});
+}
+
+// phase(t) = diag(1, e^{it}); phase(pi) = Z, phase(pi/2) = S, phase(pi/4) = T.
+void State::phase(int q, double theta) {
+    apply_1q(q, {1.0, 0.0, 0.0, std::polar(1.0, theta)});
+}
+
+// Swap exchanges amplitudes whose indices have bit a = 1, bit b = 0 with the
+// partner that has bit a = 0, bit b = 1. Indices where the two bits are equal
+// stay put. Selecting only the (a=1, b=0) member of each pair visits every
+// pair exactly once.
+void State::swap(int a, int b) {
+    check_qubit(a);
+    check_qubit(b);
+    if (a == b) {
+        throw std::invalid_argument("swap qubits must differ");
+    }
+    const std::size_t bit_a = std::size_t(1) << a;
+    const std::size_t bit_b = std::size_t(1) << b;
+    for (std::size_t i = 0; i < psi_.size(); ++i) {
+        if ((i & bit_a) != 0 && (i & bit_b) == 0) {
+            const std::size_t j = (i ^ bit_a) | bit_b;
+            std::swap(psi_[i], psi_[j]);
+        }
+    }
+}
+
 std::vector<double> State::probabilities() const {
     std::vector<double> p(psi_.size());
     for (std::size_t i = 0; i < psi_.size(); ++i) p[i] = std::norm(psi_[i]);

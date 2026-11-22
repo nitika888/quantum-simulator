@@ -24,6 +24,26 @@ S = np.array([[1, 0], [0, 1j]], dtype=complex)
 T = np.array([[1, 0], [0, np.exp(1j * np.pi / 4)]], dtype=complex)
 
 
+def rx(theta: float) -> np.ndarray:
+    c, s = np.cos(theta / 2), np.sin(theta / 2)
+    return np.array([[c, -1j * s], [-1j * s, c]], dtype=complex)
+
+
+def ry(theta: float) -> np.ndarray:
+    c, s = np.cos(theta / 2), np.sin(theta / 2)
+    return np.array([[c, -s], [s, c]], dtype=complex)
+
+
+def rz(theta: float) -> np.ndarray:
+    return np.array(
+        [[np.exp(-0.5j * theta), 0], [0, np.exp(0.5j * theta)]], dtype=complex
+    )
+
+
+def phase(theta: float) -> np.ndarray:
+    return np.array([[1, 0], [0, np.exp(1j * theta)]], dtype=complex)
+
+
 def _kron_all(mats: list[np.ndarray]) -> np.ndarray:
     """mats[q] acts on qubit q; qubit n-1 ends up as the leftmost factor."""
     full = np.array([[1]], dtype=complex)
@@ -55,6 +75,26 @@ def gate_controlled_1q(n: int, control: int, target: int, u: np.ndarray) -> np.n
     on[control] = P1
     on[target] = u
     return _kron_all(off) + _kron_all(on)
+
+
+def gate_swap(n: int, a: int, b: int) -> np.ndarray:
+    """Full matrix of SWAP(a, b) = (I + XX + YY + ZZ) / 2 on qubits a and b.
+
+    Built from Pauli products, independently of any index arithmetic.
+    """
+    if a == b:
+        raise ValueError("swap qubits must differ")
+    total = np.zeros((2**n, 2**n), dtype=complex)
+    for p in (I2, X, Y, Z):
+        mats = [I2] * n
+        mats[a] = p
+        mats[b] = p
+        total += _kron_all(mats)
+    return total / 2
+
+
+def apply_swap(psi: np.ndarray, n: int, a: int, b: int) -> np.ndarray:
+    return gate_swap(n, a, b) @ psi
 
 
 def apply_1q(psi: np.ndarray, n: int, target: int, u: np.ndarray) -> np.ndarray:

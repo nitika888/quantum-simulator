@@ -42,6 +42,15 @@ public:
     void cx(int control, int target);
     void cz(int control, int target);
 
+    // Parametrized single-qubit gates (theta in radians).
+    void rx(int q, double theta);
+    void ry(int q, double theta);
+    void rz(int q, double theta);
+    void phase(int q, double theta);  // diag(1, e^{i theta})
+
+    // Exchange the states of qubits a and b.
+    void swap(int a, int b);
+
     // |amplitude|^2 for every basis state.
     std::vector<double> probabilities() const;
 

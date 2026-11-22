@@ -58,5 +58,10 @@ PYBIND11_MODULE(qsim, m) {
         .def("s", &State::s)
         .def("t", &State::t)
         .def("cx", &State::cx)
-        .def("cz", &State::cz);
+        .def("cz", &State::cz)
+        .def("rx", &State::rx, py::arg("q"), py::arg("theta"))
+        .def("ry", &State::ry, py::arg("q"), py::arg("theta"))
+        .def("rz", &State::rz, py::arg("q"), py::arg("theta"))
+        .def("phase", &State::phase, py::arg("q"), py::arg("theta"))
+        .def("swap", &State::swap, py::arg("a"), py::arg("b"));
 }
