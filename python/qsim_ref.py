@@ -118,3 +118,26 @@ def collapse(psi: np.ndarray, n: int, q: int, outcome: int) -> np.ndarray:
     proj = gate_1q(n, q, P1 if outcome else P0)
     out = proj @ psi
     return out / np.linalg.norm(out)
+
+
+def gate_multi_controlled_1q(
+    n: int, controls: list[int], target: int, u: np.ndarray
+) -> np.ndarray:
+    """Full matrix of u on `target`, applied only where all `controls` are 1.
+
+    Written as I + (projector onto controls = 1) x (u - I) on target, which
+    changes nothing unless every control is 1.
+    """
+    if target in controls or len(set(controls)) != len(controls):
+        raise ValueError("controls must be distinct and differ from target")
+    mats = [I2] * n
+    for c in controls:
+        mats[c] = P1
+    mats[target] = u - I2
+    return np.eye(2**n, dtype=complex) + _kron_all(mats)
+
+
+def apply_multi_controlled_1q(
+    psi: np.ndarray, n: int, controls: list[int], target: int, u: np.ndarray
+) -> np.ndarray:
+    return gate_multi_controlled_1q(n, controls, target, u) @ psi

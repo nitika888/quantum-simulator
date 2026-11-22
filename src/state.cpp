@@ -50,28 +50,43 @@ void State::apply_1q(int target, const Mat2& u) {
     }
 }
 
-// Same loop, but skip pairs where the control bit is 0. The control bit is
-// identical in i0 and i1 because control != target.
-void State::apply_controlled_1q(int control, int target, const Mat2& u) {
-    check_qubit(control);
+// Same loop as apply_1q, but skip pairs unless every control bit is 1.
+// All controls are combined into one bit mask, so the check is a single AND
+// however many controls there are. Control bits are identical in i0 and i1
+// because no control equals the target.
+void State::apply_multi_controlled_1q(const std::vector<int>& controls,
+                                      int target, const Mat2& u) {
     check_qubit(target);
-    if (control == target) {
-        throw std::invalid_argument("control and target must differ");
+    std::size_t ctrl_mask = 0;
+    for (int c : controls) {
+        check_qubit(c);
+        const std::size_t cb = std::size_t(1) << c;
+        if (c == target) {
+            throw std::invalid_argument("control and target must differ");
+        }
+        if (ctrl_mask & cb) {
+            throw std::invalid_argument("control qubits must be distinct");
+        }
+        ctrl_mask |= cb;
     }
+
     const std::size_t pairs = std::size_t(1) << (n_ - 1);
     const std::size_t low_mask = (std::size_t(1) << target) - 1;
     const std::size_t bit = std::size_t(1) << target;
-    const std::size_t ctrl_bit = std::size_t(1) << control;
 
     for (std::size_t j = 0; j < pairs; ++j) {
         const std::size_t i0 = ((j >> target) << (target + 1)) | (j & low_mask);
-        if ((i0 & ctrl_bit) == 0) continue;
+        if ((i0 & ctrl_mask) != ctrl_mask) continue;
         const std::size_t i1 = i0 | bit;
         const cplx a = psi_[i0];
         const cplx b = psi_[i1];
         psi_[i0] = u[0] * a + u[1] * b;
         psi_[i1] = u[2] * a + u[3] * b;
     }
+}
+
+void State::apply_controlled_1q(int control, int target, const Mat2& u) {
+    apply_multi_controlled_1q({control}, target, u);
 }
 
 void State::h(int q) {
@@ -89,6 +104,15 @@ void State::cx(int control, int target) {
 }
 void State::cz(int control, int target) {
     apply_controlled_1q(control, target, {1.0, 0.0, 0.0, -1.0});
+}
+void State::ccx(int c0, int c1, int target) {
+    apply_multi_controlled_1q({c0, c1}, target, {0.0, 1.0, 1.0, 0.0});
+}
+void State::mcx(const std::vector<int>& controls, int target) {
+    apply_multi_controlled_1q(controls, target, {0.0, 1.0, 1.0, 0.0});
+}
+void State::mcz(const std::vector<int>& controls, int target) {
+    apply_multi_controlled_1q(controls, target, {1.0, 0.0, 0.0, -1.0});
 }
 
 // Rx(t) = [[cos(t/2), -i sin(t/2)], [-i sin(t/2), cos(t/2)]]

@@ -35,6 +35,11 @@ public:
     void apply_1q(int target, const Mat2& u);
     // u acts on `target` only where `control` is 1.
     void apply_controlled_1q(int control, int target, const Mat2& u);
+    // u acts on `target` only where every qubit in `controls` is 1.
+    // Controls must be distinct and differ from target; an empty list means
+    // no condition (same as apply_1q).
+    void apply_multi_controlled_1q(const std::vector<int>& controls, int target,
+                                   const Mat2& u);
 
     // Convenience gates built on the two functions above.
     void h(int q);
@@ -45,6 +50,9 @@ public:
     void t(int q);
     void cx(int control, int target);
     void cz(int control, int target);
+    void ccx(int c0, int c1, int target);  // Toffoli
+    void mcx(const std::vector<int>& controls, int target);
+    void mcz(const std::vector<int>& controls, int target);
 
     // Parametrized single-qubit gates (theta in radians).
     void rx(int q, double theta);

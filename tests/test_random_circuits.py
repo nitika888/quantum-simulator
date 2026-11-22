@@ -38,7 +38,7 @@ def run_random_circuit(n: int, n_gates: int, seed: int):
     for _ in range(n_gates):
         kinds = ["fixed", "random", "rot"] + (
             ["cx", "cz", "cu", "swap"] if n >= 2 else []
-        )
+        ) + (["mcu"] if n >= 3 else [])
         kind = rng.choice(kinds)
         if kind == "rot":
             name = rng.choice(list(ROTATIONS))
@@ -46,6 +46,14 @@ def run_random_circuit(n: int, n_gates: int, seed: int):
             theta = float(rng.uniform(-2 * np.pi, 2 * np.pi))
             getattr(sim, name)(q, theta)
             psi = ref.apply_1q(psi, n, q, ROTATIONS[name](theta))
+        elif kind == "mcu":
+            # 2 to n-1 random controls, a random target, and a random unitary
+            k = int(rng.integers(2, n))
+            picked = [int(v) for v in rng.choice(n, size=k + 1, replace=False)]
+            controls, t = picked[:-1], picked[-1]
+            u = random_unitary(rng)
+            sim.apply_multi_controlled_1q(controls, t, u)
+            psi = ref.apply_multi_controlled_1q(psi, n, controls, t, u)
         elif kind == "swap":
             a, b = (int(v) for v in rng.choice(n, size=2, replace=False))
             sim.swap(a, b)

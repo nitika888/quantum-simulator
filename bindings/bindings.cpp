@@ -1,6 +1,7 @@
 #include <pybind11/complex.h>
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 
 #include <stdexcept>
 
@@ -60,6 +61,15 @@ PYBIND11_MODULE(qsim, m) {
         .def("t", &State::t)
         .def("cx", &State::cx)
         .def("cz", &State::cz)
+        .def("apply_multi_controlled_1q",
+             [](State& s, const std::vector<int>& controls, int target,
+                const ComplexMatrix& u) {
+                 s.apply_multi_controlled_1q(controls, target, to_mat2(u));
+             },
+             py::arg("controls"), py::arg("target"), py::arg("u"))
+        .def("ccx", &State::ccx, py::arg("c0"), py::arg("c1"), py::arg("target"))
+        .def("mcx", &State::mcx, py::arg("controls"), py::arg("target"))
+        .def("mcz", &State::mcz, py::arg("controls"), py::arg("target"))
         .def("rx", &State::rx, py::arg("q"), py::arg("theta"))
         .def("ry", &State::ry, py::arg("q"), py::arg("theta"))
         .def("rz", &State::rz, py::arg("q"), py::arg("theta"))
