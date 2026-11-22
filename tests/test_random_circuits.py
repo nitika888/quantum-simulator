@@ -1,0 +1,73 @@
+"""Compare the C++ simulator against the NumPy oracle on random circuits.
+
+Index arithmetic bugs are silent: a wrong bit position still gives a valid
+looking state. Random circuits on 1..6 qubits catch them.
+"""
+
+import numpy as np
+import pytest
+
+import qsim
+import qsim_ref as ref
+
+FIXED_1Q = {
+    "h": ref.H,
+    "x": ref.X,
+    "y": ref.Y,
+    "z": ref.Z,
+    "s": ref.S,
+    "t": ref.T,
+}
+
+
+def random_unitary(rng: np.random.Generator) -> np.ndarray:
+    a = rng.normal(size=(2, 2)) + 1j * rng.normal(size=(2, 2))
+    q, r = np.linalg.qr(a)
+    d = np.diag(r)
+    return q * (d / np.abs(d))  # fix phases so q is a proper random unitary
+
+
+def run_random_circuit(n: int, n_gates: int, seed: int):
+    rng = np.random.default_rng(seed)
+    sim = qsim.State(n)
+    psi = ref.zero_state(n)
+
+    for _ in range(n_gates):
+        kinds = ["fixed", "random"] + (["cx", "cz", "cu"] if n >= 2 else [])
+        kind = rng.choice(kinds)
+        if kind == "fixed":
+            name = rng.choice(list(FIXED_1Q))
+            q = int(rng.integers(n))
+            getattr(sim, name)(q)
+            psi = ref.apply_1q(psi, n, q, FIXED_1Q[name])
+        elif kind == "random":
+            q = int(rng.integers(n))
+            u = random_unitary(rng)
+            sim.apply_1q(q, u)
+            psi = ref.apply_1q(psi, n, q, u)
+        else:
+            c, t = (int(v) for v in rng.choice(n, size=2, replace=False))
+            if kind == "cx":
+                sim.cx(c, t)
+                psi = ref.apply_controlled_1q(psi, n, c, t, ref.X)
+            elif kind == "cz":
+                sim.cz(c, t)
+                psi = ref.apply_controlled_1q(psi, n, c, t, ref.Z)
+            else:
+                u = random_unitary(rng)
+                sim.apply_controlled_1q(c, t, u)
+                psi = ref.apply_controlled_1q(psi, n, c, t, u)
+    return sim, psi
+
+
+@pytest.mark.parametrize("n", [1, 2, 3, 4, 5, 6])
+@pytest.mark.parametrize("seed", range(10))
+def test_random_circuit_matches_oracle(n: int, seed: int):
+    sim, psi = run_random_circuit(n, n_gates=40, seed=seed)
+    np.testing.assert_allclose(sim.amplitudes(), psi, atol=1e-10)
+
+
+@pytest.mark.parametrize("n", [2, 5])
+def test_norm_is_preserved(n: int):
+    sim, _ = run_random_circuit(n, n_gates=60, seed=123)
+    assert sim.probabilities().sum() == pytest.approx(1.0, abs=1e-10)

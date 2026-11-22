@@ -1,0 +1,55 @@
+#pragma once
+
+#include <array>
+#include <complex>
+#include <cstddef>
+#include <vector>
+
+namespace qsim {
+
+using cplx = std::complex<double>;
+
+// Row-major 2x2 matrix: {u00, u01, u10, u11}.
+using Mat2 = std::array<cplx, 4>;
+
+// Dense statevector of n qubits (2^n complex amplitudes).
+//
+// Convention: qubit 0 is the least significant bit of the amplitude index.
+// So for n = 3, index 0b100 = 4 is the basis state with qubit 2 = 1 and
+// qubits 0, 1 = 0. This must never change; every test relies on it.
+class State {
+public:
+    static constexpr int kMaxQubits = 30;
+
+    explicit State(int n_qubits);  // initializes to |0...0>
+
+    int num_qubits() const { return n_; }
+    std::size_t size() const { return psi_.size(); }
+    const std::vector<cplx>& amplitudes() const { return psi_; }
+
+    // Generic gates: the 2x2 matrix u acts on `target`.
+    void apply_1q(int target, const Mat2& u);
+    // u acts on `target` only where `control` is 1.
+    void apply_controlled_1q(int control, int target, const Mat2& u);
+
+    // Convenience gates built on the two functions above.
+    void h(int q);
+    void x(int q);
+    void y(int q);
+    void z(int q);
+    void s(int q);
+    void t(int q);
+    void cx(int control, int target);
+    void cz(int control, int target);
+
+    // |amplitude|^2 for every basis state.
+    std::vector<double> probabilities() const;
+
+private:
+    void check_qubit(int q) const;
+
+    int n_;
+    std::vector<cplx> psi_;
+};
+
+}  // namespace qsim

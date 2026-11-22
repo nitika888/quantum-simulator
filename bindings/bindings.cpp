@@ -1,0 +1,62 @@
+#include <pybind11/complex.h>
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+
+#include <stdexcept>
+
+#include "state.hpp"
+
+namespace py = pybind11;
+using namespace qsim;
+
+namespace {
+
+using ComplexMatrix = py::array_t<cplx, py::array::c_style | py::array::forcecast>;
+
+Mat2 to_mat2(const ComplexMatrix& a) {
+    if (a.ndim() != 2 || a.shape(0) != 2 || a.shape(1) != 2) {
+        throw std::invalid_argument("gate must be a 2x2 matrix");
+    }
+    const cplx* p = a.data();
+    return {p[0], p[1], p[2], p[3]};
+}
+
+}  // namespace
+
+PYBIND11_MODULE(qsim, m) {
+    m.doc() = "Own CPU statevector quantum simulator (qubit 0 = least significant bit).";
+
+    py::class_<State>(m, "State")
+        .def(py::init<int>(), py::arg("n_qubits"))
+        .def_property_readonly("n_qubits", &State::num_qubits)
+        .def("amplitudes",
+             [](const State& s) {
+                 // Copies into a new numpy array.
+                 return py::array_t<cplx>(static_cast<py::ssize_t>(s.size()),
+                                          s.amplitudes().data());
+             })
+        .def("probabilities",
+             [](const State& s) {
+                 const auto p = s.probabilities();
+                 return py::array_t<double>(static_cast<py::ssize_t>(p.size()),
+                                            p.data());
+             })
+        .def("apply_1q",
+             [](State& s, int target, const ComplexMatrix& u) {
+                 s.apply_1q(target, to_mat2(u));
+             },
+             py::arg("target"), py::arg("u"))
+        .def("apply_controlled_1q",
+             [](State& s, int control, int target, const ComplexMatrix& u) {
+                 s.apply_controlled_1q(control, target, to_mat2(u));
+             },
+             py::arg("control"), py::arg("target"), py::arg("u"))
+        .def("h", &State::h)
+        .def("x", &State::x)
+        .def("y", &State::y)
+        .def("z", &State::z)
+        .def("s", &State::s)
+        .def("t", &State::t)
+        .def("cx", &State::cx)
+        .def("cz", &State::cz);
+}
