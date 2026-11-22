@@ -1,5 +1,6 @@
 #include "state.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -13,7 +14,7 @@ const cplx kI(0.0, 1.0);
 
 }  // namespace
 
-State::State(int n_qubits) : n_(n_qubits) {
+State::State(int n_qubits, std::uint64_t seed) : n_(n_qubits), rng_(seed) {
     if (n_qubits < 1 || n_qubits > kMaxQubits) {
         throw std::invalid_argument("n_qubits must be between 1 and " +
                                     std::to_string(kMaxQubits));
@@ -139,6 +140,55 @@ std::vector<double> State::probabilities() const {
     std::vector<double> p(psi_.size());
     for (std::size_t i = 0; i < psi_.size(); ++i) p[i] = std::norm(psi_[i]);
     return p;
+}
+
+double State::prob_one(int q) const {
+    check_qubit(q);
+    const std::size_t bit = std::size_t(1) << q;
+    double p = 0.0;
+    for (std::size_t i = 0; i < psi_.size(); ++i) {
+        if (i & bit) p += std::norm(psi_[i]);
+    }
+    return p;
+}
+
+// Outcome 1 if a uniform draw r in [0, 1) falls below P(1). Then zero the
+// amplitudes that disagree with the outcome and rescale the rest by
+// 1/sqrt(P(outcome)) so the state is normalized again.
+int State::measure(int q) {
+    const double p1 = prob_one(q);
+    const double r = std::uniform_real_distribution<double>(0.0, 1.0)(rng_);
+    const int outcome = r < p1 ? 1 : 0;
+    const double p = outcome ? p1 : 1.0 - p1;
+    const double scale = 1.0 / std::sqrt(p);
+
+    const std::size_t bit = std::size_t(1) << q;
+    for (std::size_t i = 0; i < psi_.size(); ++i) {
+        const int b = (i & bit) ? 1 : 0;
+        psi_[i] = (b == outcome) ? psi_[i] * scale : cplx(0.0, 0.0);
+    }
+    return outcome;
+}
+
+// Inverse-CDF sampling: build the running sum of probabilities once, then
+// each shot is a binary search for a uniform draw scaled to the total.
+std::vector<std::uint64_t> State::sample(int shots) {
+    if (shots < 0) throw std::invalid_argument("shots must be >= 0");
+    std::vector<double> cdf(psi_.size());
+    double total = 0.0;
+    for (std::size_t i = 0; i < psi_.size(); ++i) {
+        total += std::norm(psi_[i]);
+        cdf[i] = total;
+    }
+    std::uniform_real_distribution<double> uni(0.0, total);
+    std::vector<std::uint64_t> out(static_cast<std::size_t>(shots));
+    for (auto& idx : out) {
+        const auto it = std::upper_bound(cdf.begin(), cdf.end(), uni(rng_));
+        // Rounding can put a draw at or past the last entry; clamp to it.
+        idx = static_cast<std::uint64_t>(
+            std::min<std::size_t>(it - cdf.begin(), cdf.size() - 1));
+    }
+    return out;
 }
 
 }  // namespace qsim

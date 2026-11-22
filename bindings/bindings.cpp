@@ -27,7 +27,8 @@ PYBIND11_MODULE(qsim, m) {
     m.doc() = "Own CPU statevector quantum simulator (qubit 0 = least significant bit).";
 
     py::class_<State>(m, "State")
-        .def(py::init<int>(), py::arg("n_qubits"))
+        .def(py::init<int, std::uint64_t>(), py::arg("n_qubits"),
+             py::arg("seed") = 0)
         .def_property_readonly("n_qubits", &State::num_qubits)
         .def("amplitudes",
              [](const State& s) {
@@ -63,5 +64,15 @@ PYBIND11_MODULE(qsim, m) {
         .def("ry", &State::ry, py::arg("q"), py::arg("theta"))
         .def("rz", &State::rz, py::arg("q"), py::arg("theta"))
         .def("phase", &State::phase, py::arg("q"), py::arg("theta"))
-        .def("swap", &State::swap, py::arg("a"), py::arg("b"));
+        .def("swap", &State::swap, py::arg("a"), py::arg("b"))
+        .def("prob_one", &State::prob_one, py::arg("q"))
+        .def("measure", &State::measure, py::arg("q"))
+        .def("sample",
+             [](State& s, int shots) {
+                 const auto idx = s.sample(shots);
+                 return py::array_t<std::uint64_t>(
+                     static_cast<py::ssize_t>(idx.size()), idx.data());
+             },
+             py::arg("shots"))
+        .def("seed", &State::seed, py::arg("seed"));
 }

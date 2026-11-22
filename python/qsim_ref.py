@@ -105,3 +105,16 @@ def apply_controlled_1q(
     psi: np.ndarray, n: int, control: int, target: int, u: np.ndarray
 ) -> np.ndarray:
     return gate_controlled_1q(n, control, target, u) @ psi
+
+
+def prob_one(psi: np.ndarray, n: int, q: int) -> float:
+    """P(qubit q = 1) as <psi| P1_q |psi>, using the full projector matrix."""
+    proj = gate_1q(n, q, P1)
+    return float(np.real(np.vdot(psi, proj @ psi)))
+
+
+def collapse(psi: np.ndarray, n: int, q: int, outcome: int) -> np.ndarray:
+    """State after measuring qubit q and getting `outcome`: P psi / ||P psi||."""
+    proj = gate_1q(n, q, P1 if outcome else P0)
+    out = proj @ psi
+    return out / np.linalg.norm(out)

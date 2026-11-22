@@ -3,6 +3,8 @@
 #include <array>
 #include <complex>
 #include <cstddef>
+#include <cstdint>
+#include <random>
 #include <vector>
 
 namespace qsim {
@@ -21,7 +23,9 @@ class State {
 public:
     static constexpr int kMaxQubits = 30;
 
-    explicit State(int n_qubits);  // initializes to |0...0>
+    // Initializes to |0...0>. `seed` drives measure() and sample(); pass the
+    // same seed to get the same outcomes.
+    explicit State(int n_qubits, std::uint64_t seed = 0);
 
     int num_qubits() const { return n_; }
     std::size_t size() const { return psi_.size(); }
@@ -54,11 +58,25 @@ public:
     // |amplitude|^2 for every basis state.
     std::vector<double> probabilities() const;
 
+    // Probability that measuring qubit q gives 1 (does not change the state).
+    double prob_one(int q) const;
+
+    // Measure qubit q in the Z basis: returns 0 or 1, collapses the state
+    // onto that outcome and renormalizes.
+    int measure(int q);
+
+    // Draw `shots` basis-state indices from the current distribution without
+    // changing the state (as if re-running the circuit and measuring all qubits).
+    std::vector<std::uint64_t> sample(int shots);
+
+    void seed(std::uint64_t s) { rng_.seed(s); }
+
 private:
     void check_qubit(int q) const;
 
     int n_;
     std::vector<cplx> psi_;
+    std::mt19937_64 rng_;
 };
 
 }  // namespace qsim
