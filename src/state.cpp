@@ -10,6 +10,13 @@ namespace qsim {
 namespace {
 
 constexpr double kInvSqrt2 = 0.70710678118654752440;
+
+#ifdef _OPENMP
+// Gate loops use OpenMP threads only for states at least this big. Below it,
+// starting the threads costs more than the loop itself (a 2^14-amplitude
+// gate takes about 15 microseconds on one core).
+constexpr std::size_t kParallelMinSize = std::size_t(1) << 14;
+#endif
 const cplx kI(0.0, 1.0);
 
 // +1 if an even number of the bits set in `mask` are also set in `i`,
@@ -57,6 +64,12 @@ void State::apply_1q(int target, const Mat2& u) {
     const std::size_t low_mask = (std::size_t(1) << target) - 1;
     const std::size_t bit = std::size_t(1) << target;
 
+    // Threads are safe here: pair j reads and writes only psi_[i0] and
+    // psi_[i1], and no two pairs share an index, so iterations never touch
+    // the same amplitude.
+#ifdef _OPENMP
+#pragma omp parallel for if (psi_.size() >= kParallelMinSize)
+#endif
     for (std::size_t j = 0; j < pairs; ++j) {
         const std::size_t i0 = ((j >> target) << (target + 1)) | (j & low_mask);
         const std::size_t i1 = i0 | bit;
@@ -91,6 +104,11 @@ void State::apply_multi_controlled_1q(const std::vector<int>& controls,
     const std::size_t low_mask = (std::size_t(1) << target) - 1;
     const std::size_t bit = std::size_t(1) << target;
 
+    // Same pairs as apply_1q (disjoint, so safe to split across threads);
+    // skipping a pair with `continue` is fine inside a parallel loop.
+#ifdef _OPENMP
+#pragma omp parallel for if (psi_.size() >= kParallelMinSize)
+#endif
     for (std::size_t j = 0; j < pairs; ++j) {
         const std::size_t i0 = ((j >> target) << (target + 1)) | (j & low_mask);
         if ((i0 & ctrl_mask) != ctrl_mask) continue;
@@ -169,6 +187,12 @@ void State::swap(int a, int b) {
     }
     const std::size_t bit_a = std::size_t(1) << a;
     const std::size_t bit_b = std::size_t(1) << b;
+    // Only iterations with (bit a = 1, bit b = 0) write, each to itself and
+    // its partner j (bit a = 0, bit b = 1). A partner never does any writing
+    // of its own, so no two threads touch the same amplitude.
+#ifdef _OPENMP
+#pragma omp parallel for if (psi_.size() >= kParallelMinSize)
+#endif
     for (std::size_t i = 0; i < psi_.size(); ++i) {
         if ((i & bit_a) != 0 && (i & bit_b) == 0) {
             const std::size_t j = (i ^ bit_a) | bit_b;

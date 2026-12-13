@@ -28,6 +28,27 @@ add_library(qsim_core STATIC src/state.cpp src/circuit.cpp)
 target_include_directories(qsim_core PUBLIC src)
 target_compile_options(qsim_core PRIVATE -Wall -Wextra -Wpedantic)
 
+# Optional OpenMP: gate loops run on several threads. With it OFF (or not
+# found) everything builds and runs single-threaded, exactly as before.
+option(QSIM_OPENMP "Use OpenMP threads in the gate loops" ON)
+if(QSIM_OPENMP)
+  # Apple's clang understands OpenMP but ships no runtime; Homebrew's libomp
+  # provides it. OpenMP_ROOT tells CMake where to look.
+  if(APPLE AND NOT DEFINED OpenMP_ROOT AND EXISTS /opt/homebrew/opt/libomp)
+    set(OpenMP_ROOT /opt/homebrew/opt/libomp)
+  endif()
+  find_package(OpenMP COMPONENTS CXX)
+  if(OpenMP_CXX_FOUND)
+    # PUBLIC so the Python module (qsim._build_info) is compiled with it too.
+    target_link_libraries(qsim_core PUBLIC OpenMP::OpenMP_CXX)
+    message(STATUS "qsim: OpenMP ON (${OpenMP_CXX_VERSION})")
+  else()
+    message(WARNING "qsim: OpenMP requested but not found; building single-threaded")
+  endif()
+else()
+  message(STATUS "qsim: OpenMP OFF")
+endif()
+
 # Python module `qsim`, written next to the Python code so tests can import it.
 pybind11_add_module(qsim bindings/bindings.cpp)
 target_link_libraries(qsim PRIVATE qsim_core)
