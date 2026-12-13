@@ -3,6 +3,8 @@
 Own statevector quantum simulator, built in three phases.
 
 1. CPU statevector simulator: C++17 core, pybind11 bindings, NumPy oracle (this folder).
+   **Still to do:** H2 VQE validation (STO-3G, Jordan-Wigner, 4 qubits, UCCSD) on this
+   simulator. Not implemented or tested yet.
 2. Visual frontend: Next.js, C++ core compiled to WASM.
 3. GPU: CUDA-Q benchmark (CPU vs NVIDIA target) with the own simulator as a third column.
 
