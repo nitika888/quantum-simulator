@@ -8,6 +8,10 @@
 #include "circuit.hpp"
 #include "state.hpp"
 
+#ifdef _OPENMP
+#include <omp.h>
+#endif
+
 namespace py = pybind11;
 using namespace qsim;
 
@@ -66,6 +70,27 @@ Op op_from_dict(const py::dict& d) {
 
 PYBIND11_MODULE(qsim, m) {
     m.doc() = "Own CPU statevector quantum simulator (qubit 0 = least significant bit).";
+
+    // Private helper for the benchmark: was this module compiled with OpenMP,
+    // and how many threads does a parallel region really start? Reporting
+    // the real count makes a silent single-threaded fallback obvious.
+    m.def("_build_info", []() {
+        py::dict info;
+#ifdef _OPENMP
+        int threads = 1;
+#pragma omp parallel
+        {
+#pragma omp single
+            threads = omp_get_num_threads();
+        }
+        info["openmp"] = true;
+        info["threads"] = threads;
+#else
+        info["openmp"] = false;
+        info["threads"] = 1;
+#endif
+        return info;
+    });
 
     py::class_<State>(m, "State")
         .def(py::init<int, std::uint64_t>(), py::arg("n_qubits"),
