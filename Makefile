@@ -15,6 +15,7 @@ build:
 	cmake --build build -j
 
 test: build
+	ctest --test-dir build --output-on-failure
 	$(PY) -m pytest -q
 
 clean:

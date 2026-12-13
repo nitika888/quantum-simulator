@@ -1,0 +1,48 @@
+# Build and run both test suites (C++ GoogleTest via ctest, Python via pytest)
+# on Linux and macOS, each with OpenMP on and off.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / OpenMP ${{ matrix.openmp }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false  # one failing combination shouldn't hide the others
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        openmp: ["ON", "OFF"]  # quoted: unquoted ON/OFF are booleans in YAML 1.1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Linux: gcc ships OpenMP. macOS: Apple's clang needs Homebrew's libomp.
+      - name: Install libomp (macOS)
+        if: runner.os == 'macOS' && matrix.openmp == 'ON'
+        run: brew install libomp
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build and test (ctest + pytest)
+        run: make test OPENMP=${{ matrix.openmp }} PY=python
+
+      # Guard against a silent fallback: an "ON" job must really have OpenMP.
+      - name: Check the build matches the matrix
+        run: |
+          python -c "
+          import sys; sys.path.insert(0, 'python')
+          import qsim
+          info = qsim._build_info()
+          print(info)
+          assert info['openmp'] == ('${{ matrix.openmp }}' == 'ON'), info
+          "

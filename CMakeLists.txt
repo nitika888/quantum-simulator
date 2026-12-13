@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# Write build/compile_commands.json (the exact flags and include paths of every
+# file) so editors find headers such as the downloaded gtest/gtest.h.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
@@ -54,3 +57,27 @@ pybind11_add_module(qsim bindings/bindings.cpp)
 target_link_libraries(qsim PRIVATE qsim_core)
 set_target_properties(qsim PROPERTIES
   LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/python)
+
+# C++-only tests: check the core without Python, since Phase 2 builds the
+# same core for WASM where there is no pybind11 or NumPy. GoogleTest is
+# downloaded at configure time (pinned release), so the first configure
+# needs internet. Run with: ctest --test-dir build --output-on-failure
+option(QSIM_BUILD_TESTS "Build the C++-only GoogleTest suite" ON)
+if(QSIM_BUILD_TESTS)
+  enable_testing()
+  include(FetchContent)
+  FetchContent_Declare(
+    googletest
+    URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+  )
+  set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
+  set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
+  FetchContent_MakeAvailable(googletest)
+
+  add_executable(qsim_cpp_tests tests/cpp/test_state.cpp tests/cpp/test_circuit.cpp)
+  target_link_libraries(qsim_cpp_tests PRIVATE qsim_core GTest::gtest_main)
+  target_compile_options(qsim_cpp_tests PRIVATE -Wall -Wextra -Wpedantic)
+  include(GoogleTest)
+  gtest_discover_tests(qsim_cpp_tests)
+endif()
