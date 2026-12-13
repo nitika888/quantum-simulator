@@ -12,6 +12,23 @@ namespace {
 constexpr double kInvSqrt2 = 0.70710678118654752440;
 const cplx kI(0.0, 1.0);
 
+// +1 if an even number of the bits set in `mask` are also set in `i`,
+// -1 if an odd number are. This is the sign Z...Z puts on basis state |i>.
+double parity_sign(std::size_t i, std::size_t mask) {
+    std::size_t x=mask&i;
+    int count=0;
+    while(x>0)
+    {
+        if((x&1) ==1) // bit =1
+        {
+            count++;
+        }
+        x= x>>1;
+    }
+    if(count%2==0) return 1.0;
+    else return -1.0;
+}
+
 }  // namespace
 
 State::State(int n_qubits, std::uint64_t seed) : n_(n_qubits), rng_(seed) {
@@ -213,6 +230,41 @@ std::vector<std::uint64_t> State::sample(int shots) {
             std::min<std::size_t>(it - cdf.begin(), cdf.size() - 1));
     }
     return out;
+}
+
+// A Pauli string P maps each basis state to one other basis state:
+//   P|i> = i^{n_y} * (-1)^{popcount(i & z_mask)} * |i ^ x_mask>
+// where x_mask marks the X and Y qubits (they flip the bit), z_mask marks the
+// Z and Y qubits (they give a sign when the bit is 1), and Y = i X Z supplies
+// one factor of i each. So <psi|P|psi> is a single pass over the amplitudes,
+// with no copy of the state and no gates applied.
+double State::expectation(const std::string& pauli) const {
+    if (static_cast<int>(pauli.size()) != n_) {
+        throw std::invalid_argument("Pauli string needs one character per qubit (" +
+                                    std::to_string(n_) + ")");
+    }
+    std::size_t x_mask = 0, z_mask = 0;
+    int n_y = 0;
+    for (int k = 0; k < n_; ++k) {
+        const char c = pauli[pauli.size() - 1 - k];  // rightmost = qubit 0
+        const std::size_t bit = std::size_t(1) << k;
+        switch (c) {
+            case 'I': break;
+            case 'X': x_mask |= bit; break;
+            case 'Z': z_mask |= bit; break;
+            case 'Y': x_mask |= bit; z_mask |= bit; ++n_y; break;
+            default:
+                throw std::invalid_argument(std::string("invalid Pauli character '") +
+                                            c + "'; use I, X, Y or Z");
+        }
+    }
+
+    cplx sum(0.0, 0.0);
+    for (std::size_t i = 0; i < psi_.size(); ++i) {
+        sum += std::conj(psi_[i ^ x_mask]) * parity_sign(i, z_mask) * psi_[i];
+    }
+    static const cplx kIPow[4] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+    return (kIPow[n_y % 4] * sum).real();
 }
 
 }  // namespace qsim

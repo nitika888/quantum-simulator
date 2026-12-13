@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <random>
+#include <string>
 #include <vector>
 
 namespace qsim {
@@ -76,6 +77,11 @@ public:
     // Draw `shots` basis-state indices from the current distribution without
     // changing the state (as if re-running the circuit and measuring all qubits).
     std::vector<std::uint64_t> sample(int shots);
+
+    // <psi| P |psi> for a Pauli string such as "XIZ". One character per qubit
+    // (I, X, Y or Z), written like a ket: the RIGHTMOST character acts on
+    // qubit 0. So "ZII" is Z on qubit 2. Always real, between -1 and 1.
+    double expectation(const std::string& pauli) const;
 
     void seed(std::uint64_t s) { rng_.seed(s); }
 

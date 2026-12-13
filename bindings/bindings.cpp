@@ -84,5 +84,6 @@ PYBIND11_MODULE(qsim, m) {
                      static_cast<py::ssize_t>(idx.size()), idx.data());
              },
              py::arg("shots"))
-        .def("seed", &State::seed, py::arg("seed"));
+        .def("seed", &State::seed, py::arg("seed"))
+        .def("expectation", &State::expectation, py::arg("pauli"));
 }

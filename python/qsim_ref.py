@@ -16,6 +16,7 @@ I2 = np.eye(2, dtype=complex)
 P0 = np.array([[1, 0], [0, 0]], dtype=complex)  # |0><0|
 P1 = np.array([[0, 0], [0, 1]], dtype=complex)  # |1><1|
 
+# Fixed single-qubit gates
 H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
 X = np.array([[0, 1], [1, 0]], dtype=complex)
 Y = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -141,3 +142,16 @@ def apply_multi_controlled_1q(
     psi: np.ndarray, n: int, controls: list[int], target: int, u: np.ndarray
 ) -> np.ndarray:
     return gate_multi_controlled_1q(n, controls, target, u) @ psi
+
+
+PAULI = {"I": I2, "X": X, "Y": Y, "Z": Z}
+
+
+def expectation(psi: np.ndarray, pauli: str) -> float:
+    """<psi|P|psi> with P built as a full matrix. Rightmost character = qubit 0."""
+    n = len(pauli)
+    mats = [PAULI[c] for c in reversed(pauli)]  # mats[q] acts on qubit q
+    val = np.vdot(psi, _kron_all(mats) @ psi)
+    assert abs(val.imag) < 1e-9, "Pauli expectation must be real"
+    return float(val.real)
+
