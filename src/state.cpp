@@ -12,10 +12,11 @@ namespace {
 constexpr double kInvSqrt2 = 0.70710678118654752440;
 
 #ifdef _OPENMP
-// Gate loops use OpenMP threads only for states at least this big. Below it,
-// starting the threads costs more than the loop itself (a 2^14-amplitude
-// gate takes about 15 microseconds on one core).
-constexpr std::size_t kParallelMinSize = std::size_t(1) << 14;
+// Gate loops use OpenMP threads only for states with at least this many
+// amplitudes. Below it, starting the threads costs more than they save:
+// benchmarks (bench/results) showed 2^14 and 2^15 got slower with threads,
+// 2^16 broke even, and 2^17 and up got faster with both 6 and 18 threads.
+constexpr std::size_t kParallelMinSize = std::size_t(1) << 17;
 #endif
 const cplx kI(0.0, 1.0);
 
