@@ -24,7 +24,7 @@ if(NOT pybind11_FOUND)
 endif()
 
 # Core simulator: plain C++, no Python dependency (reusable for WASM/CUDA later).
-add_library(qsim_core STATIC src/state.cpp)
+add_library(qsim_core STATIC src/state.cpp src/circuit.cpp)
 target_include_directories(qsim_core PUBLIC src)
 target_compile_options(qsim_core PRIVATE -Wall -Wextra -Wpedantic)
 
