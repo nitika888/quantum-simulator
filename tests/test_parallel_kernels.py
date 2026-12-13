@@ -185,6 +185,15 @@ print(json.dumps({name: {"threaded": cpu_over_wall(n, k), "below": cpu_over_wall
 
 
 @pytest.mark.skipif(not qsim._build_info()["openmp"], reason="built without OpenMP")
+# Skipped in CI (GitHub Actions sets CI=true): this is a timing measurement,
+# and it assumes the process has the CPU cores to itself. Shared CI machines
+# break that: on a 3-vCPU GitHub macOS runner the single-threaded control
+# measured 0.90 (less than one full core), so the result says nothing about
+# threading there. It stays on for local runs, where it is reliable (~3x vs
+# 1.00). CI still verifies OpenMP is compiled in, via _build_info() in the
+# workflow's "Check the build matches the matrix" step, and all the 17-qubit
+# correctness tests in this file run in CI with threads on.
+@pytest.mark.skipif(os.environ.get("CI") == "true", reason="timing probe is unreliable on shared CI runners")
 def test_each_parallel_loop_uses_threads():
     python_dir = str(Path(qsim.__file__).resolve().parent)
     env = dict(os.environ, OMP_NUM_THREADS="4", KMP_BLOCKTIME="0")
