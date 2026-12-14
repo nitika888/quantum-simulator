@@ -3,7 +3,8 @@
 name: CI
 
 on:
-  push:          # every branch, so fixes can be checked before merging
+  push:
+    branches: [main]
   pull_request:
 
 jobs:
