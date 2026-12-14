@@ -3,8 +3,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push:          # TEMPORARY: every branch, to check feat/h2-vqe before merging
   pull_request:
 
 jobs:
