@@ -2,9 +2,8 @@
 
 Own statevector quantum simulator, built in three phases.
 
-1. CPU statevector simulator: C++17 core, pybind11 bindings, NumPy oracle (this folder).
-   **Still to do:** H2 VQE validation (STO-3G, Jordan-Wigner, 4 qubits, UCCSD) on this
-   simulator. Not implemented or tested yet.
+1. CPU statevector simulator: C++17 core, pybind11 bindings, NumPy oracle (this folder),
+   validated with an H2 VQE (see below).
 2. Visual frontend: Next.js, C++ core compiled to WASM.
 3. GPU: CUDA-Q benchmark (CPU vs NVIDIA target) with the own simulator as a third column.
 
@@ -24,6 +23,38 @@ make test
 `make test` configures CMake, builds the `qsim` Python module into `python/`, and runs pytest.
 OpenMP threads are on by default. Without libomp the build falls back to single-threaded
 with a CMake warning; `make test OPENMP=OFF` builds single-threaded on purpose.
+
+## H2 VQE validation
+
+`python/h2_vqe.py` runs a variational quantum eigensolver for H2 (STO-3G basis, 0.735 Å)
+entirely on this simulator:
+
+- **Hamiltonian:** PySCF Hartree-Fock and molecular integrals, turned into a spin-orbital
+  Hamiltonian by OpenFermion (nuclear repulsion included) and mapped to 4 qubits with
+  Jordan-Wigner: 15 Pauli strings.
+- **Ansatz:** UCCSD (1 single + 1 double excitation, 2 parameters) from Hartree-Fock,
+  built as a `qsim.Circuit` of our own gates: each Pauli term exp(iφP) is a basis change,
+  a CNOT ladder and an `rz`.
+- **Energy:** a weighted sum of `State.expectation()` values, minimised with scipy BFGS.
+
+```
+python python/h2_vqe.py
+```
+
+| | energy (Ha) |
+|---|---:|
+| Hartree-Fock (PySCF) | -1.1169989968 |
+| Hartree-Fock (this simulator) | -1.1169989968 |
+| **VQE (this simulator)** | **-1.1373060358** |
+| FCI (PySCF) | -1.1373060358 |
+
+VQE matches FCI to about 1e-14 Ha (floating-point rounding), far inside chemical accuracy
+(1.6 mHa). For H2 in this basis the double excitation alone reaches the exact ground state;
+the single-excitation parameter optimises to about 0, as symmetry requires.
+`tests/test_h2_vqe.py` checks each stage: HF on the simulator reproduces PySCF (qubit and
+Pauli ordering), exact diagonalisation of the Pauli strings reproduces FCI, every Pauli
+exponential matches `scipy.linalg.expm`, and the VQE energy is within 1.6 mHa of both
+exact diagonalisation and FCI.
 
 ## Performance
 
