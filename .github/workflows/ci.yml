@@ -3,8 +3,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push:          # every branch, so fixes can be checked before merging
   pull_request:
 
 jobs:
@@ -35,6 +34,12 @@ jobs:
 
       - name: Build and test (ctest + pytest)
         run: make test OPENMP=${{ matrix.openmp }} PY=python
+
+      # pytest hides print() output of passing tests, so run the thread probe
+      # again with -s to put its CPU/wall ratios in the log (or, with -rs, the
+      # reason it was skipped, e.g. in the OpenMP OFF jobs).
+      - name: Thread probe ratios
+        run: python -m pytest -q -s -rs tests/test_parallel_kernels.py::test_each_parallel_loop_uses_threads
 
       # Guard against a silent fallback: an "ON" job must really have OpenMP.
       - name: Check the build matches the matrix

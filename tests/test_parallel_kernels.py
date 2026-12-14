@@ -15,7 +15,9 @@ the target's axis. With qubit 0 as the least significant bit, qubit q is
 axis n-1-q of psi.reshape([2] * n).
 """
 
+import json
 import os
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -151,17 +153,37 @@ def test_swap_every_pair():
 #
 # CPU time (time.process_time) adds up the time of every thread in the
 # process; wall time (time.perf_counter) is real elapsed time. A loop running
-# on 4 threads shows CPU / wall well above 1; on one thread it is about 1.
+# on k threads shows CPU / wall well above 1; on one thread it is about 1.
 # The check runs in a fresh process so OMP_NUM_THREADS and KMP_BLOCKTIME
 # (idle threads go to sleep at once instead of spinning and burning CPU) take
 # effect. Each kernel is timed at N qubits (threaded) and N-1 qubits (below
 # the threshold, so single-threaded), and the N-1 case shows the measurement
 # can tell the two apart.
+#
+# At the threshold one threaded call is only ~25-50 us of work, so a single
+# timing sample is easily spoiled by a shared CI machine pausing the process
+# (one CI sample of a single-threaded loop measured 0.90). So each case is
+# timed SAMPLES times after one warm-up, and:
+#   - threaded (N qubits): the BEST sample must exceed MIN_RATIO. Noise only
+#     lowers CPU / wall (stolen time); nothing can fake parallel CPU time, so
+#     the best sample is the most faithful one.
+#   - below threshold (N-1): the MEDIAN must stay under MAX_BELOW_RATIO. Not the
+#     max, which one odd sample could push up, and not the min, which would
+#     make "threads are NOT used" too easy to pass.
+
+SAMPLES = 9    # timed samples per kernel and size, after one warm-up call
+REPS = 400     # kernel calls per sample: ~10-20 ms locally, about 10^4 times
+               # the 1 us resolution of time.process_time
+THREADS = min(4, os.cpu_count() or 1)
+MIN_RATIO = float(os.environ.get("QSIM_MIN_THREAD_RATIO", "1.8"))
+MAX_BELOW_RATIO = 1.3
 
 PROBE = r"""
 import json, sys, time
 sys.path.insert(0, sys.argv[1])
 import qsim
+
+n, samples, reps = int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
 
 KERNELS = {
     "apply_1q (h)": lambda s: s.h(5),
@@ -169,43 +191,51 @@ KERNELS = {
     "swap": lambda s: s.swap(2, 11),
 }
 
-def cpu_over_wall(n, kernel, reps=400):
-    s = qsim.State(n)
+def ratio_samples(n_qubits, kernel):
+    s = qsim.State(n_qubits)
     s.h(0)
-    kernel(s)  # warm-up: starts the thread pool
-    w0, c0 = time.perf_counter(), time.process_time()
-    for _ in range(reps):
-        kernel(s)
-    return (time.process_time() - c0) / (time.perf_counter() - w0)
+    kernel(s)  # one warm-up call: starts the thread pool
+    ratios = []
+    for _ in range(samples):
+        w0, c0 = time.perf_counter(), time.process_time()
+        for _ in range(reps):
+            kernel(s)
+        ratios.append((time.process_time() - c0) / (time.perf_counter() - w0))
+    return ratios
 
-n = int(sys.argv[2])
-print(json.dumps({name: {"threaded": cpu_over_wall(n, k), "below": cpu_over_wall(n - 1, k)}
+print(json.dumps({name: {"threaded": ratio_samples(n, k), "below": ratio_samples(n - 1, k)}
                   for name, k in KERNELS.items()}))
 """
 
 
 @pytest.mark.skipif(not qsim._build_info()["openmp"], reason="built without OpenMP")
-# Skipped in CI (GitHub Actions sets CI=true): this is a timing measurement,
-# and it assumes the process has the CPU cores to itself. Shared CI machines
-# break that: on a 3-vCPU GitHub macOS runner the single-threaded control
-# measured 0.90 (less than one full core), so the result says nothing about
-# threading there. It stays on for local runs, where it is reliable (~3x vs
-# 1.00). CI still verifies OpenMP is compiled in, via _build_info() in the
-# workflow's "Check the build matches the matrix" step, and all the 17-qubit
-# correctness tests in this file run in CI with threads on.
-@pytest.mark.skipif(os.environ.get("CI") == "true", reason="timing probe is unreliable on shared CI runners")
+@pytest.mark.skipif((os.cpu_count() or 1) < 2,
+                    reason="needs at least 2 CPUs to see threads in CPU time")
 def test_each_parallel_loop_uses_threads():
     python_dir = str(Path(qsim.__file__).resolve().parent)
-    env = dict(os.environ, OMP_NUM_THREADS="4", KMP_BLOCKTIME="0")
+    env = dict(os.environ, OMP_NUM_THREADS=str(THREADS), KMP_BLOCKTIME="0")
     out = subprocess.run(
-        [sys.executable, "-c", PROBE, python_dir, str(N)],
+        [sys.executable, "-c", PROBE, python_dir, str(N), str(SAMPLES), str(REPS)],
         env=env, capture_output=True, text=True, check=True,
     )
-    ratios = __import__("json").loads(out.stdout)
-    print("\nCPU time / wall time with 4 threads:")
-    for name, r in ratios.items():
-        print(f"  {name:<24} {N} qubits: {r['threaded']:.2f}   {N - 1} qubits: {r['below']:.2f}")
-    for name, r in ratios.items():
-        assert r["threaded"] > 1.8, f"{name}: no sign of threads at {N} qubits"
-        assert r["below"] < 1.3, f"{name}: threads used below the threshold"
+    ratios = json.loads(out.stdout)
 
+    fmt = lambda xs: " ".join(f"{x:.2f}" for x in xs)
+    print(f"\nCPU time / wall time: {THREADS} threads (os.cpu_count()={os.cpu_count()}), "
+          f"{SAMPLES} samples x {REPS} calls; need best > {MIN_RATIO} at {N} qubits, "
+          f"median < {MAX_BELOW_RATIO} at {N - 1}")
+    for name, r in ratios.items():
+        print(f"  {name:<22} {N}q best {max(r['threaded']):.2f}   "
+              f"{N - 1}q median {statistics.median(r['below']):.2f}")
+        print(f"      {N}q samples: {fmt(r['threaded'])}")
+        print(f"      {N - 1}q samples: {fmt(r['below'])}")
+
+    for name, r in ratios.items():
+        best = max(r["threaded"])
+        assert best > MIN_RATIO, (
+            f"{name}: no sign of threads at {N} qubits: best {best:.2f} <= {MIN_RATIO}; "
+            f"samples {fmt(r['threaded'])}")
+        below = statistics.median(r["below"])
+        assert below < MAX_BELOW_RATIO, (
+            f"{name}: threads used below the threshold at {N - 1} qubits: median "
+            f"{below:.2f} >= {MAX_BELOW_RATIO}; samples {fmt(r['below'])}")
