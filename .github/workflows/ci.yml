@@ -15,6 +15,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         openmp: ["ON", "OFF"]  # quoted: unquoted ON/OFF are booleans in YAML 1.1
+        include:
+          # The 2-CPU Ubuntu runner runs the thread probe with 2 threads, so the
+          # most it can measure is 2.0; one run saw a sustained 1.25-1.42 there
+          # while another job shared the host. Everywhere else keeps 1.8.
+          - os: ubuntu-latest
+            openmp: "ON"
+            min_thread_ratio: "1.3"
 
     steps:
       - uses: actions/checkout@v4
@@ -33,13 +40,18 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Build and test (ctest + pytest)
+        env:
+          # Empty (= the test's default, 1.8) except where the matrix sets it.
+          QSIM_MIN_THREAD_RATIO: ${{ matrix.min_thread_ratio }}
+          QSIM_PROBE_REPORT: thread-probe-report.txt
         run: make test OPENMP=${{ matrix.openmp }} PY=python
 
-      # pytest hides print() output of passing tests, so run the thread probe
-      # again with -s to put its CPU/wall ratios in the log (or, with -rs, the
-      # reason it was skipped, e.g. in the OpenMP OFF jobs).
-      - name: Thread probe ratios
-        run: python -m pytest -q -s -rs tests/test_parallel_kernels.py::test_each_parallel_loop_uses_threads
+      # pytest hides print() output of passing tests, so the thread probe also
+      # writes its ratios to a file; print it here, pass or fail. No file means
+      # the probe was skipped (e.g. built without OpenMP).
+      - name: Print thread probe ratios
+        if: always()
+        run: cat thread-probe-report.txt 2>/dev/null || echo "no thread probe report (probe skipped)"
 
       # Guard against a silent fallback: an "ON" job must really have OpenMP.
       - name: Check the build matches the matrix

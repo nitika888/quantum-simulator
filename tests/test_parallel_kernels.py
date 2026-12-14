@@ -171,12 +171,18 @@ def test_swap_every_pair():
 #     max, which one odd sample could push up, and not the min, which would
 #     make "threads are NOT used" too easy to pass.
 
-SAMPLES = 9    # timed samples per kernel and size, after one warm-up call
+SAMPLES = 9    # kept samples per kernel and size, after one warm-up call and
+               # one discarded settle sample
 REPS = 400     # kernel calls per sample: ~10-20 ms locally, about 10^4 times
                # the 1 us resolution of time.process_time
 THREADS = min(4, os.cpu_count() or 1)
-MIN_RATIO = float(os.environ.get("QSIM_MIN_THREAD_RATIO", "1.8"))
+# Default 1.8. CI sets 1.3 for the 2-CPU Ubuntu runner only, where the most
+# a 2-thread loop can show is 2.0. An empty value means "use the default".
+MIN_RATIO = float(os.environ.get("QSIM_MIN_THREAD_RATIO") or "1.8")
 MAX_BELOW_RATIO = 1.3
+# If set, the probe report is also written to this file, so CI can print it
+# even though pytest hides print() output of passing tests.
+REPORT_PATH = os.environ.get("QSIM_PROBE_REPORT")
 
 PROBE = r"""
 import json, sys, time
@@ -195,13 +201,18 @@ def ratio_samples(n_qubits, kernel):
     s = qsim.State(n_qubits)
     s.h(0)
     kernel(s)  # one warm-up call: starts the thread pool
-    ratios = []
-    for _ in range(samples):
+
+    def one_sample():
         w0, c0 = time.perf_counter(), time.process_time()
         for _ in range(reps):
             kernel(s)
-        ratios.append((time.process_time() - c0) / (time.perf_counter() - w0))
-    return ratios
+        return (time.process_time() - c0) / (time.perf_counter() - w0)
+
+    # Discard the first sample: helper threads still winding down from the
+    # previous case can add CPU time to it (seen in CI as 1.15-1.47 for a
+    # single-threaded loop), which would inflate a "best" or a control.
+    one_sample()
+    return [one_sample() for _ in range(samples)]
 
 print(json.dumps({name: {"threaded": ratio_samples(n, k), "below": ratio_samples(n - 1, k)}
                   for name, k in KERNELS.items()}))
@@ -221,14 +232,22 @@ def test_each_parallel_loop_uses_threads():
     ratios = json.loads(out.stdout)
 
     fmt = lambda xs: " ".join(f"{x:.2f}" for x in xs)
-    print(f"\nCPU time / wall time: {THREADS} threads (os.cpu_count()={os.cpu_count()}), "
-          f"{SAMPLES} samples x {REPS} calls; need best > {MIN_RATIO} at {N} qubits, "
-          f"median < {MAX_BELOW_RATIO} at {N - 1}")
+    lines = [
+        f"CPU time / wall time: {THREADS} threads (os.cpu_count()={os.cpu_count()}), "
+        f"{SAMPLES} samples x {REPS} calls (+1 discarded); need best > {MIN_RATIO} "
+        f"at {N} qubits, median < {MAX_BELOW_RATIO} at {N - 1}"
+    ]
     for name, r in ratios.items():
-        print(f"  {name:<22} {N}q best {max(r['threaded']):.2f}   "
-              f"{N - 1}q median {statistics.median(r['below']):.2f}")
-        print(f"      {N}q samples: {fmt(r['threaded'])}")
-        print(f"      {N - 1}q samples: {fmt(r['below'])}")
+        lines += [
+            f"  {name:<22} {N}q best {max(r['threaded']):.2f}   "
+            f"{N - 1}q median {statistics.median(r['below']):.2f}",
+            f"      {N}q samples: {fmt(r['threaded'])}",
+            f"      {N - 1}q samples: {fmt(r['below'])}",
+        ]
+    report = "\n".join(lines)
+    print("\n" + report)
+    if REPORT_PATH:  # written before the asserts, so a failing run is reported too
+        Path(REPORT_PATH).write_text(report + "\n")
 
     for name, r in ratios.items():
         best = max(r["threaded"])
