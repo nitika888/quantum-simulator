@@ -7,4 +7,4 @@ pybind11
 # 2.15.1 ships no macOS-arm64 wheel, and building it from source fails on the
 # macOS 27 SDK (see the Makefile's SDK note).
 pyscf==2.15.0
-openfermion
+openfermion==1.8.1
