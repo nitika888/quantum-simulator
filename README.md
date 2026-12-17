@@ -1,11 +1,16 @@
 # qs: quantum simulator
 
-Own statevector quantum simulator, built in three phases.
+A statevector quantum simulator written from scratch in C++17, with Python bindings.
 
-1. CPU statevector simulator: C++17 core, pybind11 bindings, NumPy oracle (this folder),
-   validated with an H2 VQE (see below).
-2. Visual frontend: Next.js, C++ core compiled to WASM.
-3. GPU: CUDA-Q benchmark (CPU vs NVIDIA target) with the own simulator as a third column.
+- H2 VQE on this simulator matches FCI to about 1e-14 Ha
+- Cross-checked against NVIDIA CUDA-Q ([benchmarks](benchmarks/README.md))
+- On 28-qubit GHZ, CUDA-Q on a T4 GPU was 48x faster than this simulator on a 2-vCPU host (fp64)
+
+| Phase | Status |
+|---|---|
+| 1. CPU simulator, NumPy oracle, H2 VQE | Done |
+| 2. Visual frontend (Next.js, WASM) | Planned |
+| 3. CUDA-Q CPU/GPU benchmarks | Done |
 
 ## Convention
 
@@ -14,11 +19,16 @@ Qubit 0 is the least significant bit of the amplitude index.
 ## Build and test (macOS / Linux)
 
 ```
-brew install libomp        # macOS only: OpenMP runtime (Apple's clang ships without it)
+brew install cmake libomp python@3.12  # macOS only
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 make test
 ```
+
+Use Python 3.12, the version CI tests. The pinned packages have no wheels for newer versions
+yet (on Python 3.15, `pip install` fails building `h5py` for pyscf), so if plain `python3` is
+newer, create the venv with `python3.12` as above.
 
 `make test` configures CMake, builds the `qsim` Python module into `python/`, and runs pytest.
 OpenMP threads are on by default. Without libomp the build falls back to single-threaded
@@ -87,3 +97,9 @@ OMP_NUM_THREADS=6 python bench/bench.py --label omp-6
 ```
 
 The benchmark caps the size so the state uses at most 25% of RAM (28 qubits = 4 GiB).
+
+## Phase 3: CUDA-Q benchmarks
+
+[`benchmarks/`](benchmarks/README.md) compares this simulator with NVIDIA CUDA-Q on CPU and GPU
+(GHZ statevectors, 20-30 qubits) and runs the H2 VQE on both across a bond-length sweep.
+It has its own `requirements.txt` and `Makefile`; the core above builds and tests without CUDA-Q.

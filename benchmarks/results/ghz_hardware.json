@@ -1,0 +1,63 @@
+{
+  "machine": "Colab: Intel(R) Xeon(R) CPU @ 2.00GHz (2 logical CPUs, 13 GiB RAM) + Tesla T4 (15 GiB)",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+  "logical_cpus": 2,
+  "total_ram_gb": 13.61,
+  "free_ram_gb_at_start": 12.18,
+  "gpus": [
+    {
+      "index": 0,
+      "name": "Tesla T4",
+      "total_bytes": 16106127360,
+      "free_bytes": 15637413888,
+      "driver": "580.82.07"
+    }
+  ],
+  "omp_num_threads_env": null,
+  "colab": true,
+  "git_commit": "unknown (not a git checkout)",
+  "own_simulator": {
+    "openmp": true,
+    "threads": 2
+  },
+  "cudaq_version": "CUDA-Q Version 0.17.0 (https://github.com/NVIDIA/cuda-quantum 1750574c92c613ff76c52fdbaa9289d864a3d640)",
+  "backends": {
+    "own-cpu/fp64": {
+      "label": "Own simulator, CPU (all threads)",
+      "env": {}
+    },
+    "own-cpu-1t/fp64": {
+      "label": "Own simulator, CPU (1 thread)",
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      }
+    },
+    "cudaq-cpu/fp64": {
+      "label": "CUDA-Q qpp-cpu",
+      "env": {}
+    },
+    "cudaq-gpu/fp64": {
+      "label": "CUDA-Q nvidia (GPU)",
+      "env": {}
+    },
+    "cudaq-gpu/fp32": {
+      "label": "CUDA-Q nvidia (GPU, fp32)",
+      "env": {}
+    }
+  },
+  "settings": {
+    "min_qubits": 20,
+    "max_qubits": 30,
+    "runs": 5,
+    "warmup": 1,
+    "time_limit": 60.0,
+    "backends": null,
+    "include_fp32": true,
+    "no_single_thread": false,
+    "skip_crossval": false,
+    "quick": false,
+    "plot_only": false
+  }
+}
