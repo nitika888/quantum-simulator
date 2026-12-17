@@ -10,6 +10,11 @@
 #   make all OUT=results/mac
 # In Colab (no venv): make all PY=python GHZ_ARGS=--include-fp32
 
+# Python version for the venv: the pinned requirements are tested on 3.12 (Mac and CI;
+# Colab used its own 3.13). Plain python3 may be newer (Homebrew: 3.15), and CUDA-Q
+# 0.17.0 and pyscf's h5py ship no wheels for it.
+PY_VERSION ?= 3.12
+PYTHON  ?= python$(PY_VERSION)
 VENV    ?= .venv
 PY      ?= $(VENV)/bin/python
 OUT     ?= results
@@ -23,7 +28,11 @@ install: venv deps build
 
 venv:
 ifeq ($(PY),$(VENV)/bin/python)
-	test -x $(PY) || python3 -m venv $(VENV)
+	@test -x $(PY) || command -v $(PYTHON) >/dev/null || \
+	  { echo "$(PYTHON) not found. macOS: brew install python@$(PY_VERSION)"; exit 1; }
+	test -x $(PY) || $(PYTHON) -m venv $(VENV)
+	@$(PY) -c 'import sys; sys.exit("%d.%d" % sys.version_info[:2] != "$(PY_VERSION)")' || \
+	  { echo "$(VENV) uses $$($(PY) -V), not Python $(PY_VERSION): delete the $(VENV) folder and run make install again"; exit 1; }
 endif
 
 deps:

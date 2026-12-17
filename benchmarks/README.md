@@ -159,9 +159,14 @@ Each run writes the exact hardware, thread counts, versions and git commit to
 
 ## Reproduce
 
+Needs Python 3.12 (macOS: `brew install cmake libomp python@3.12`). `make install` creates
+`.venv` with `python3.12`, not plain `python3`, because CUDA-Q 0.17.0 has no wheels for newer
+versions such as 3.15. If an existing `.venv` uses another version, it stops and says so.
+`make install PY_VERSION=3.13` picks another version (Colab ran 3.13 without a venv).
+
 ```bash
 cd benchmarks
-make install        # venv, pinned requirements.txt, builds the core qsim module
+make install        # .venv with Python 3.12, pinned requirements.txt, builds the core qsim module
 make test           # 58 tests: statevectors, qubit order, 15 terms, VQE at 0.735 Å, memory, notebook
 make quick          # small version of everything, about 30 s on the Mac
 make all OUT=results/mac   # full run on a Mac (minutes; the qpp-cpu column takes most of it)

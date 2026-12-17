@@ -19,12 +19,16 @@ Qubit 0 is the least significant bit of the amplitude index.
 ## Build and test (macOS / Linux)
 
 ```
-brew install cmake libomp  # macOS only
-python3 -m venv .venv
+brew install cmake libomp python@3.12  # macOS only
+python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 make test
 ```
+
+Use Python 3.12, the version CI tests. The pinned packages have no wheels for newer versions
+yet (on Python 3.15, `pip install` fails building `h5py` for pyscf), so if plain `python3` is
+newer, create the venv with `python3.12` as above.
 
 `make test` configures CMake, builds the `qsim` Python module into `python/`, and runs pytest.
 OpenMP threads are on by default. Without libomp the build falls back to single-threaded
