@@ -1,11 +1,16 @@
 # qs: quantum simulator
 
-Own statevector quantum simulator, built in three phases.
+A statevector quantum simulator written from scratch in C++17, with Python bindings.
 
-1. CPU statevector simulator: C++17 core, pybind11 bindings, NumPy oracle (this folder),
-   validated with an H2 VQE (see below).
-2. Visual frontend: Next.js, C++ core compiled to WASM.
-3. GPU: CUDA-Q benchmark (CPU vs NVIDIA target) with the own simulator as a third column.
+- H2 VQE on this simulator matches FCI to about 1e-14 Ha
+- Cross-checked against NVIDIA CUDA-Q ([benchmarks](benchmarks/README.md))
+- On 28-qubit GHZ, CUDA-Q on a T4 GPU was 48x faster than this simulator on a 2-vCPU host (fp64)
+
+| Phase | Status |
+|---|---|
+| 1. CPU simulator, NumPy oracle, H2 VQE | Done |
+| 2. Visual frontend (Next.js, WASM) | Planned |
+| 3. CUDA-Q CPU/GPU benchmarks | Done |
 
 ## Convention
 
@@ -14,7 +19,8 @@ Qubit 0 is the least significant bit of the amplitude index.
 ## Build and test (macOS / Linux)
 
 ```
-brew install libomp        # macOS only: OpenMP runtime (Apple's clang ships without it)
+brew install cmake libomp  # macOS only
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 make test
