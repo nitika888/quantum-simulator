@@ -1,0 +1,72 @@
+{
+  "machine": "Apple M5 Pro (18 logical CPUs, 24 GiB RAM)",
+  "hardware": {
+    "machine": "Apple M5 Pro (18 logical CPUs, 24 GiB RAM)",
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "python": "3.12.16",
+    "cpu_model": "Apple M5 Pro",
+    "logical_cpus": 18,
+    "total_ram_gb": 25.77,
+    "free_ram_gb_at_start": 11.33,
+    "gpus": [],
+    "omp_num_threads_env": null,
+    "colab": false,
+    "git_commit": "00d3f83"
+  },
+  "pauli_terms": 15,
+  "uccsd_parameters": {
+    "own": 2,
+    "cudaq": 3
+  },
+  "optimizer": {
+    "method": "BFGS (scipy)",
+    "gtol": 1e-06,
+    "gradient": "finite differences",
+    "start": "Hartree-Fock (zeros) at R=0.735; previous optimum in the sweep"
+  },
+  "cudaq_device": "cpu",
+  "convergence": {
+    "R": 0.735,
+    "e_fci": -1.1373060357534008,
+    "e_hf": -1.1169989967540044,
+    "own": {
+      "energy": -1.1373060357534064,
+      "params": [
+        -7.450277370478529e-10,
+        -0.05588422312024508
+      ],
+      "n_evaluations": 21,
+      "n_iterations": 4,
+      "converged": true,
+      "seconds": 0.0015471669976250269
+    },
+    "cudaq": {
+      "energy": -1.1373060357533613,
+      "params": [
+        1.475363402346905e-08,
+        -4.374426067183788e-09,
+        0.22353672527148974
+      ],
+      "n_evaluations": 16,
+      "n_iterations": 3,
+      "converged": true,
+      "seconds": 0.04156150000198977
+    }
+  },
+  "sweep": {
+    "n_points": 45,
+    "R_min": 0.3,
+    "R_max": 2.5,
+    "seconds": 19.172211165998306,
+    "max_abs_err_own_mha": 1.1524114995609125e-10,
+    "max_abs_err_cudaq_mha": 7.354117315117037e-10,
+    "all_within_chemical_accuracy": true
+  },
+  "e_h_atom_uhf": -0.4665818495572752,
+  "e_dissociation_2x_h_uhf": -0.9331636991145504,
+  "fci_minimum": {
+    "R_angstrom": 0.7348651421924923,
+    "E_hartree": -1.1373060512221165
+  },
+  "cudaq_version": "CUDA-Q Version 0.17.0 (https://github.com/NVIDIA/cuda-quantum 1750574c92c613ff76c52fdbaa9289d864a3d640)"
+}

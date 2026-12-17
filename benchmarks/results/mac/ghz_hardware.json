@@ -1,0 +1,47 @@
+{
+  "machine": "Apple M5 Pro (18 logical CPUs, 24 GiB RAM)",
+  "platform": "macOS-26.7.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "cpu_model": "Apple M5 Pro",
+  "logical_cpus": 18,
+  "total_ram_gb": 25.77,
+  "free_ram_gb_at_start": 10.41,
+  "gpus": [],
+  "omp_num_threads_env": null,
+  "colab": false,
+  "git_commit": "00d3f83",
+  "own_simulator": {
+    "openmp": true,
+    "threads": 18
+  },
+  "cudaq_version": "CUDA-Q Version 0.17.0 (https://github.com/NVIDIA/cuda-quantum 1750574c92c613ff76c52fdbaa9289d864a3d640)",
+  "backends": {
+    "own-cpu/fp64": {
+      "label": "Own simulator, CPU (all threads)",
+      "env": {}
+    },
+    "own-cpu-1t/fp64": {
+      "label": "Own simulator, CPU (1 thread)",
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      }
+    },
+    "cudaq-cpu/fp64": {
+      "label": "CUDA-Q qpp-cpu",
+      "env": {}
+    }
+  },
+  "settings": {
+    "min_qubits": 20,
+    "max_qubits": 30,
+    "runs": 5,
+    "warmup": 1,
+    "time_limit": 60.0,
+    "backends": null,
+    "include_fp32": false,
+    "no_single_thread": false,
+    "skip_crossval": false,
+    "quick": false,
+    "plot_only": false
+  }
+}

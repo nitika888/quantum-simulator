@@ -1,0 +1,3 @@
+backend,precision,median_ms_per_energy,std_ms,evaluations
+own-cpu,fp64,0.043228999857092276,0.001197782410824553,30
+cudaq-cpu,fp64,2.7268125013506506,0.11166269798507639,30

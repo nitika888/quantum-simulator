@@ -87,3 +87,9 @@ OMP_NUM_THREADS=6 python bench/bench.py --label omp-6
 ```
 
 The benchmark caps the size so the state uses at most 25% of RAM (28 qubits = 4 GiB).
+
+## Phase 3: CUDA-Q benchmarks
+
+[`benchmarks/`](benchmarks/README.md) compares this simulator with NVIDIA CUDA-Q on CPU and GPU
+(GHZ statevectors, 20-30 qubits) and runs the H2 VQE on both across a bond-length sweep.
+It has its own `requirements.txt` and `Makefile`; the core above builds and tests without CUDA-Q.
