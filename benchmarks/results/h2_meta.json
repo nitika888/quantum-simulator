@@ -1,0 +1,80 @@
+{
+  "machine": "Colab: Intel(R) Xeon(R) CPU @ 2.00GHz (2 logical CPUs, 13 GiB RAM) + Tesla T4 (15 GiB)",
+  "hardware": {
+    "machine": "Colab: Intel(R) Xeon(R) CPU @ 2.00GHz (2 logical CPUs, 13 GiB RAM) + Tesla T4 (15 GiB)",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.13.18",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "logical_cpus": 2,
+    "total_ram_gb": 13.61,
+    "free_ram_gb_at_start": 11.64,
+    "gpus": [
+      {
+        "index": 0,
+        "name": "Tesla T4",
+        "total_bytes": 16106127360,
+        "free_bytes": 15493758976,
+        "driver": "580.82.07"
+      }
+    ],
+    "omp_num_threads_env": null,
+    "colab": true,
+    "git_commit": "unknown (not a git checkout)"
+  },
+  "pauli_terms": 15,
+  "uccsd_parameters": {
+    "own": 2,
+    "cudaq": 3
+  },
+  "optimizer": {
+    "method": "BFGS (scipy)",
+    "gtol": 1e-06,
+    "gradient": "finite differences",
+    "start": "Hartree-Fock (zeros) at R=0.735; previous optimum in the sweep"
+  },
+  "cudaq_device": "cpu",
+  "convergence": {
+    "R": 0.735,
+    "e_fci": -1.1373060357533995,
+    "e_hf": -1.1169989967540035,
+    "own": {
+      "energy": -1.137306035753402,
+      "params": [
+        -2.5584677629619515e-09,
+        -0.05588421465364
+      ],
+      "n_evaluations": 21,
+      "n_iterations": 4,
+      "converged": true,
+      "seconds": 0.013951630999827103
+    },
+    "cudaq": {
+      "energy": -1.1373060357533789,
+      "params": [
+        -1.2912663283223285e-07,
+        -4.374393631057337e-09,
+        0.22353685654962516
+      ],
+      "n_evaluations": 16,
+      "n_iterations": 3,
+      "converged": true,
+      "seconds": 0.23658692899994094
+    }
+  },
+  "sweep": {
+    "n_points": 45,
+    "R_min": 0.3,
+    "R_max": 2.5,
+    "seconds": 125.88710363900009,
+    "max_abs_err_own_mha": 5.284661597215745e-11,
+    "max_abs_err_cudaq_mha": 4.2676973066591017e-10,
+    "all_within_chemical_accuracy": true
+  },
+  "e_h_atom_uhf": -0.46658184955727533,
+  "e_dissociation_2x_h_uhf": -0.9331636991145507,
+  "fci_minimum": {
+    "R_angstrom": 0.7348651421922235,
+    "E_hartree": -1.1373060512221158
+  },
+  "cudaq_version": "CUDA-Q Version 0.17.0 (https://github.com/NVIDIA/cuda-quantum 1750574c92c613ff76c52fdbaa9289d864a3d640)"
+}

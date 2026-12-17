@@ -120,11 +120,12 @@ def plot_ghz(csv_path: Path, out_png: Path) -> None:
         ax_s.axhline(1, color=INK_2, lw=1, ls=":")
         ax_s.set_yscale("log")
         ax_s.set_ylabel("speed-up of CUDA-Q GPU (fp64) (×, log)", color=INK)
-        ax_s.legend(frameon=False, fontsize=9, loc="upper left")
+        # bottom right, above the 1x line: the end labels sit top right
+        ax_s.legend(frameon=False, fontsize=9, loc="lower right", bbox_to_anchor=(1, 0.1))
         ax_s.xaxis.get_major_locator().set_params(integer=True)
     else:
-        ax_s.text(0.5, 0.5, "GPU column pending\n\nno NVIDIA GPU on this machine:\n"
-                  "run notebooks/colab_quickstart.ipynb\non a T4 runtime",
+        ax_s.text(0.5, 0.5, "no GPU column\n\nno NVIDIA GPU on this machine;\n"
+                  "GPU runs come from\nnotebooks/colab_quickstart.ipynb on a T4",
                   ha="center", va="center", color=INK_2, fontsize=11, transform=ax_s.transAxes)
         ax_s.set_xticks([])
         ax_s.set_yticks([])
@@ -171,7 +172,7 @@ def plot_h2_pes(csv_path: Path, out_png: Path, e_dissociation: float | None = No
         i_min = min(range(len(R)), key=lambda i: col["E_fci"][i])
         fci_min = (R[i_min], col["E_fci"][i_min])
     ax_e.annotate(f"FCI minimum {fci_min[1]:.4f} Ha at {fci_min[0]:.3f} Å",
-                  fci_min, xytext=(30, 40), textcoords="offset points",
+                  fci_min, xytext=(0.85, -0.80), textcoords="data",  # empty space above the well
                   color=INK, fontsize=9, arrowprops=dict(arrowstyle="-", color=INK_2, lw=0.8))
     ax_e.set_ylabel("energy (Hartree)", color=INK)
     ax_e.set_title("H₂ potential energy curve (STO-3G, 4 qubits, UCCSD)", color=INK, loc="left")
@@ -215,8 +216,8 @@ def plot_h2_convergence(csv_path: Path, out_png: Path, e_fci: float, bond: float
         ax_d.plot(it, [max(abs(float(r["error_mha"])), 1e-12) for r in pts], color=color,
                   marker=marker, ms=5, lw=2, label=label)
     ax_e.axhline(e_fci, color=INK, lw=1, ls=":")
-    ax_e.annotate(f"FCI {e_fci:.6f} Ha", (0, e_fci), xytext=(40, 8), textcoords="offset points",
-                  color=INK, fontsize=9)
+    ax_e.annotate(f"FCI {e_fci:.6f} Ha", (1, e_fci), xycoords=("axes fraction", "data"),
+                  xytext=(-4, 8), textcoords="offset points", ha="right", color=INK, fontsize=9)
     ax_e.set_ylabel("energy (Hartree)", color=INK)
     ax_d.axhspan(1e-13, CHEMICAL_ACCURACY_MHA, color=AQUA, alpha=0.12, lw=0)
     ax_d.axhline(CHEMICAL_ACCURACY_MHA, color=AQUA, lw=1.2)
