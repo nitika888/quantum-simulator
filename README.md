@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/nitika888/quantum-simulator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nitika888/quantum-simulator/actions/workflows/ci.yml)
 
-A statevector quantum simulator written from scratch in C++17, with Python bindings.
+A statevector quantum simulator written from scratch in C++17, with Python bindings; its H2 VQE matches FCI to about 1e-14 Ha.\
+Build it and run all tests (C++ and Python) with `make test`, after the [Python 3.12 setup](#build-and-test-macos--linux) below.
 
 - H2 VQE on this simulator matches FCI to about 1e-14 Ha
 - Cross-checked against NVIDIA CUDA-Q ([benchmarks](benchmarks/README.md))
