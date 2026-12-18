@@ -4,6 +4,7 @@ A statevector quantum simulator written from scratch in C++17, with Python bindi
 
 - H2 VQE on this simulator matches FCI to about 1e-14 Ha
 - Cross-checked against NVIDIA CUDA-Q ([benchmarks](benchmarks/README.md))
+- QAOA max-cut on Qiskit Aer, and this simulator checked against Aer ([examples/qaoa](examples/qaoa/README.md))
 - On 28-qubit GHZ, CUDA-Q on a T4 GPU was 48x faster than this simulator on a 2-vCPU host (fp64)
 
 | Phase | Status |

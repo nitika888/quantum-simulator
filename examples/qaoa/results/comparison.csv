@@ -1,0 +1,8 @@
+circuit,n_qubits,max_abs_diff,passed
+bell,2,2.220e-16,True
+asymmetric,4,1.110e-16,True
+ghz_3,3,2.220e-16,True
+ghz_5,5,2.220e-16,True
+ghz_8,8,2.220e-16,True
+ghz_18,18,2.220e-16,True
+qaoa_maxcut,5,1.388e-16,True
