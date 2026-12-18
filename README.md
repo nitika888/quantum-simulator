@@ -49,7 +49,7 @@ entirely on this simulator:
   Hamiltonian by OpenFermion (nuclear repulsion included) and mapped to 4 qubits with
   Jordan-Wigner: 15 Pauli strings.
 - **Ansatz:** UCCSD (1 single + 1 double excitation, 2 parameters) from Hartree-Fock,
-  built as a `qsim.Circuit` of our own gates: each Pauli term exp(iφP) is a basis change,
+  built from this simulator's own gates: each Pauli term exp(iφP) is a basis change,
   a CNOT ladder and an `rz`.
 - **Energy:** a weighted sum of `State.expectation()` values, minimised with scipy BFGS.
 
