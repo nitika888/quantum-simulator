@@ -35,7 +35,7 @@ def vqe(problem):
     return v.run_vqe(problem)
 
 
-def test_hartree_fock_on_our_simulator_matches_pyscf(problem):
+def test_hartree_fock_on_simulator_matches_pyscf(problem):
     hf = v.energy_of_state(v.hartree_fock_circuit().simulate(), problem.hamiltonian)
     assert hf == pytest.approx(problem.e_hf, abs=1e-10)
 
@@ -53,7 +53,7 @@ def test_exact_diagonalisation_matches_pyscf_fci(problem):
     assert e_exact == pytest.approx(problem.e_fci, abs=1e-9)
 
 
-def test_our_pauli_strings_match_openfermion_spectrum(problem):
+def test_pauli_strings_match_openfermion_spectrum(problem):
     # OpenFermion's sparse matrix uses the opposite qubit order, so compare
     # spectra (unchanged by reordering qubits), not matrices.
     from openfermion import get_sparse_operator, QubitOperator
@@ -61,9 +61,9 @@ def test_our_pauli_strings_match_openfermion_spectrum(problem):
     for coef, pauli in problem.hamiltonian:
         term = tuple((3 - i, ch) for i, ch in enumerate(pauli) if ch != "I")
         op += QubitOperator(term, coef)
-    ours = np.linalg.eigvalsh(pauli_sum_matrix(problem.hamiltonian))
-    theirs = np.linalg.eigvalsh(get_sparse_operator(op, n_qubits=4).toarray())
-    np.testing.assert_allclose(ours, theirs, atol=1e-12)
+    ev_pauli = np.linalg.eigvalsh(pauli_sum_matrix(problem.hamiltonian))
+    ev_openfermion = np.linalg.eigvalsh(get_sparse_operator(op, n_qubits=4).toarray())
+    np.testing.assert_allclose(ev_pauli, ev_openfermion, atol=1e-12)
 
 
 def random_prefix(seed):

@@ -36,7 +36,7 @@ class H2Problem:
     e_fci: float               # PySCF FCI total energy
 
 
-def to_our_pauli_string(term: tuple[tuple[int, str], ...], n_qubits: int) -> str:
+def to_pauli_string(term: tuple[tuple[int, str], ...], n_qubits: int) -> str:
     """OpenFermion term ((0, 'X'), (3, 'Z')) -> "ZIIX": same qubit numbers, rightmost = qubit 0."""
     chars = ["I"] * n_qubits
     for qubit, pauli in term:
@@ -52,7 +52,7 @@ def qubit_operator_to_pauli_sum(op, n_qubits: int, imaginary: bool = False) -> P
         if abs(other) > 1e-12:
             raise ValueError(f"unexpected {'real' if imaginary else 'imaginary'} part in {term}: {coef}")
         if abs(part) > 1e-14:
-            out.append((float(part), to_our_pauli_string(term, n_qubits)))
+            out.append((float(part), to_pauli_string(term, n_qubits)))
     return out
 
 
@@ -187,8 +187,8 @@ def main() -> None:
           f"{len(problem.hamiltonian)} Pauli terms, UCCSD with {len(result.params)} parameters")
     print(f"  nuclear repulsion     {problem.e_nuclear: .10f} Ha (included)")
     print(f"  HF   (PySCF)          {problem.e_hf: .10f} Ha")
-    print(f"  HF   (our simulator)  {e_hf_sim: .10f} Ha")
-    print(f"  VQE  (our simulator)  {result.energy: .10f} Ha   params {result.params}")
+    print(f"  HF   (this simulator) {e_hf_sim: .10f} Ha")
+    print(f"  VQE  (this simulator) {result.energy: .10f} Ha   params {result.params}")
     print(f"  FCI  (PySCF)          {problem.e_fci: .10f} Ha")
     print(f"  VQE - FCI             {(result.energy - problem.e_fci) * 1e3: .6f} mHa "
           f"(chemical accuracy: 1.6 mHa)")
