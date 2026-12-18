@@ -1,15 +1,6 @@
-"""Time GHZ statevector simulation on my simulator (qsim) and on Qiskit Aer.
+"""Time GHZ simulation (prepared circuit -> NumPy statevector) on qsim and Aer: median of REPEATS after 1 warm-up.
 
-Times only the simulation: from running the prepared circuit on |0...0> to
-having the final statevector as a NumPy array. Circuit construction happens
-before the timer starts. 1 warm-up run, then the median of REPEATS runs.
-
-Each simulator is timed in its own subprocess. qsim links Homebrew's libomp and
-Aer ships its own; in one process Aer would share qsim's OpenMP runtime, which
-made Aer about 2x slower at 16-18 qubits on the Mac this was written on.
-
-Run:  python time_simulators.py        (OMP_NUM_THREADS=6 python ... to limit threads)
-Writes results/timing.csv and results/timing.png.
+Each runs in its own subprocess: sharing qsim's OpenMP runtime made Aer about 2x slower at 16-18 qubits.
 """
 
 import csv

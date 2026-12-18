@@ -1,9 +1,6 @@
-"""Run the same circuits on my C++ simulator (qsim) and on Qiskit Aer, and
-compare the final probability vectors exactly (no sampling).
+"""Run the same circuits on my simulator (qsim) and Qiskit Aer; compare full probability vectors.
 
-Needs the qsim module built in <repo>/python/ (run `make test` in the repo root).
-Run:  python compare_simulators.py      (after maxcut_qaoa.py, for the angles)
-Writes results/comparison.csv.
+Needs qsim built in <repo>/python (`make test`) and the angles from maxcut_qaoa.py. Writes results/comparison.csv.
 """
 
 import csv
@@ -17,9 +14,8 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
 REPO_PYTHON = HERE.parents[1] / "python"  # <repo>/python holds the built qsim module
 sys.path.insert(0, str(REPO_PYTHON))
-# Import qsim before qiskit_aer. Both use OpenMP: on macOS qsim links Homebrew's libomp,
-# Aer ships its own copy. Loaded first, qsim's copy is the only one and Aer
-# reuses it; the other way round both load and qsim crashes from 17 qubits.
+# Import qsim before Aer: on macOS each brings a libomp. Loaded first, qsim's is the only
+# one and Aer reuses it; in the other order qsim crashes from 17 qubits.
 import qsim  # noqa: E402
 
 from qiskit import QuantumCircuit
@@ -34,8 +30,6 @@ import rustworkx as rx
 THRESHOLD = 1e-6
 BASIS = ["h", "rx", "ry", "rz", "cx"]  # gates the translator below handles
 
-
-# --- circuits (Qiskit, no measurements) ---
 
 def bell():
     qc = QuantumCircuit(2)
@@ -83,8 +77,6 @@ def to_basis(qc):
     return pm.run(qc)
 
 
-# --- run on each simulator ---
-
 def to_qsim(qc):
     """Translate a Qiskit circuit (BASIS gates only) into a qsim.Circuit."""
     c = qsim.Circuit(qc.num_qubits)
@@ -112,8 +104,6 @@ def aer_probs(qc):
     state = AerSimulator(method="statevector").run(qc).result().get_statevector()
     return np.abs(np.asarray(state)) ** 2
 
-
-# --- max-cut helpers ---
 
 def cut_value(index, edges):
     """Cut size of basis state `index`; node k is bit k (qubit 0 = least significant)."""

@@ -1,8 +1,5 @@
-// C++-only tests for qsim::State: no Python, no NumPy.
-//
-// Expected values are worked out by hand (Bell, GHZ, basis states), so these
-// tests can run anywhere the core compiles, including the Phase 2 WASM build.
-// The NumPy oracle tests in tests/*.py remain the main check of correctness.
+// C++-only tests for qsim::State with hand-worked values, so they run wherever the core
+// compiles (including the planned WASM build). tests/*.py against NumPy are the main check.
 
 #include <gtest/gtest.h>
 
@@ -102,9 +99,7 @@ TEST(State, ToffoliFlipsTargetOnlyWhenBothControlsAreOne) {
     }
 }
 
-// A random circuit must keep the total probability at 1. Run on 10 qubits
-// (single-threaded) and 18 qubits (above the OpenMP threshold), so both
-// paths are covered when the build has OpenMP.
+// A random circuit keeps total probability at 1, on 10 qubits and on 18 (the threaded path).
 void check_norm_preserved(int n, unsigned seed) {
     std::mt19937 rng(seed);
     std::uniform_int_distribution<int> qubit(0, n - 1);

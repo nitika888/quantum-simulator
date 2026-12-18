@@ -1,8 +1,4 @@
-"""The Colab notebook's setup logic, run locally (no Colab needed).
-
-The helper cell (tagged "helpers") is plain Python: it is executed here and its
-install_repo()/run() are tested against zips shaped like the ones users upload.
-"""
+"""The Colab notebook's "helpers" cell, run locally: install_repo() and run() against zips like users upload."""
 
 from __future__ import annotations
 

@@ -1,11 +1,6 @@
-"""Slow, obviously-correct NumPy reference ("oracle") for the C++ simulator.
+"""Slow but simple NumPy reference for testing the C++ simulator: full 2^n x 2^n gate matrices.
 
-It builds the full 2^n x 2^n matrix of every gate with Kronecker products.
-That is hopelessly slow for large n, which is the point: it is simple enough
-to trust, so the fast C++ kernels get checked against it.
-
-Convention (must match C++): qubit 0 is the least significant bit of the
-amplitude index, so the full operator is kron(op_{n-1}, ..., op_1, op_0).
+Qubit 0 is the least significant bit, as in C++, so operators are kron(op_{n-1}, ..., op_0).
 """
 
 from __future__ import annotations
@@ -16,7 +11,6 @@ I2 = np.eye(2, dtype=complex)
 P0 = np.array([[1, 0], [0, 0]], dtype=complex)  # |0><0|
 P1 = np.array([[0, 0], [0, 1]], dtype=complex)  # |1><1|
 
-# Fixed single-qubit gates
 H = np.array([[1, 1], [1, -1]], dtype=complex) / np.sqrt(2)
 X = np.array([[0, 1], [1, 0]], dtype=complex)
 Y = np.array([[0, -1j], [1j, 0]], dtype=complex)
@@ -79,10 +73,7 @@ def gate_controlled_1q(n: int, control: int, target: int, u: np.ndarray) -> np.n
 
 
 def gate_swap(n: int, a: int, b: int) -> np.ndarray:
-    """Full matrix of SWAP(a, b) = (I + XX + YY + ZZ) / 2 on qubits a and b.
-
-    Built from Pauli products, independently of any index arithmetic.
-    """
+    """SWAP(a, b) = (I + XX + YY + ZZ) / 2, built from Paulis rather than index arithmetic."""
     if a == b:
         raise ValueError("swap qubits must differ")
     total = np.zeros((2**n, 2**n), dtype=complex)
@@ -124,11 +115,7 @@ def collapse(psi: np.ndarray, n: int, q: int, outcome: int) -> np.ndarray:
 def gate_multi_controlled_1q(
     n: int, controls: list[int], target: int, u: np.ndarray
 ) -> np.ndarray:
-    """Full matrix of u on `target`, applied only where all `controls` are 1.
-
-    Written as I + (projector onto controls = 1) x (u - I) on target, which
-    changes nothing unless every control is 1.
-    """
+    """u on `target` where all `controls` are 1, as I + (controls-are-1 projector) x (u - I)."""
     if target in controls or len(set(controls)) != len(controls):
         raise ValueError("controls must be distinct and differ from target")
     mats = [I2] * n

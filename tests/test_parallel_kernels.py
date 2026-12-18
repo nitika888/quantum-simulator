@@ -1,18 +1,6 @@
-"""Gate kernels on 17 qubits, large enough to use the OpenMP threaded path.
+"""Gate kernels at 17 qubits, the smallest state on OpenMP threads (kParallelMinSize = 2^17).
 
-The threading threshold in state.cpp (kParallelMinSize = 2^17) is compared
-with the STATE SIZE (psi_.size()), not the loop's iteration count, so a
-17-qubit state (2^17 amplitudes) is the smallest that runs threaded. The
-other tests use at most 6 qubits and never reach the parallel loops. Here
-every gate kernel is checked on 17 qubits, for every target position and
-every (control, target) pair, and test_each_parallel_loop_uses_threads
-confirms the loops really do run on several threads.
-
-The full-matrix oracle in qsim_ref can't do 17 qubits (a 131072 x 131072
-matrix), so these tests use a second NumPy method: view the state as a
-tensor with one axis of length 2 per qubit, and apply the 2x2 matrix along
-the target's axis. With qubit 0 as the least significant bit, qubit q is
-axis n-1-q of psi.reshape([2] * n).
+qsim_ref's full matrices can't reach 2^17, so NumPy applies each gate along axis n-1-q of psi.reshape([2] * n).
 """
 
 import json
@@ -122,7 +110,6 @@ def test_controlled_every_control_target_pair():
             u = random_unitary(rng)
             sim.apply_controlled_1q(c, t, u)
             psi = np_apply(psi, u, t, controls=(c,))
-        # compare once per control row: N-1 kernels each, N(N-1) in total
         np.testing.assert_allclose(sim.amplitudes(), psi, atol=TOL)
 
 
@@ -149,39 +136,19 @@ def test_swap_every_pair():
         np.testing.assert_allclose(sim.amplitudes(), psi, atol=TOL)
 
 
-# --- Do the parallel loops really run on several threads? -------------------
-#
-# CPU time (time.process_time) adds up the time of every thread in the
-# process; wall time (time.perf_counter) is real elapsed time. A loop running
-# on k threads shows CPU / wall well above 1; on one thread it is about 1.
-# The check runs in a fresh process so OMP_NUM_THREADS and KMP_BLOCKTIME
-# (idle threads go to sleep at once instead of spinning and burning CPU) take
-# effect. Each kernel is timed at N qubits (threaded) and N-1 qubits (below
-# the threshold, so single-threaded), and the N-1 case shows the measurement
-# can tell the two apart.
-#
-# At the threshold one threaded call is only ~25-50 us of work, so a single
-# timing sample is easily spoiled by a shared CI machine pausing the process
-# (one CI sample of a single-threaded loop measured 0.90). So each case is
-# timed SAMPLES times after one warm-up, and:
-#   - threaded (N qubits): the BEST sample must exceed MIN_RATIO. Noise only
-#     lowers CPU / wall (stolen time); nothing can fake parallel CPU time, so
-#     the best sample is the most faithful one.
-#   - below threshold (N-1): the MEDIAN must stay under MAX_BELOW_RATIO. Not the
-#     max, which one odd sample could push up, and not the min, which would
-#     make "threads are NOT used" too easy to pass.
+# Thread check: CPU time / wall time is well above 1 on several threads, about 1 on one.
+# A fresh process lets OMP_NUM_THREADS and KMP_BLOCKTIME=0 (no spinning idle threads) apply.
+# N-1 qubits (below the threshold) is the single-threaded control.
+# One call is only ~25-50 µs, so CI pauses spoil single samples: take the BEST threaded
+# sample (noise only lowers it) and the MEDIAN of the N-1 samples (robust to one outlier).
 
-SAMPLES = 9    # kept samples per kernel and size, after one warm-up call and
-               # one discarded settle sample
-REPS = 400     # kernel calls per sample: ~10-20 ms locally, about 10^4 times
-               # the 1 us resolution of time.process_time
+SAMPLES = 9    # after one warm-up call and one discarded sample
+REPS = 400     # ~10-20 ms per sample, ~10^4 x the 1 µs resolution of time.process_time
 THREADS = min(4, os.cpu_count() or 1)
-# Default 1.8. CI sets 1.3 for the 2-CPU Ubuntu runner only, where the most
-# a 2-thread loop can show is 2.0. An empty value means "use the default".
+# CI sets 1.3 on the 2-CPU Ubuntu runner, where 2.0 is the ceiling; empty means 1.8.
 MIN_RATIO = float(os.environ.get("QSIM_MIN_THREAD_RATIO") or "1.8")
 MAX_BELOW_RATIO = 1.3
-# If set, the probe report is also written to this file, so CI can print it
-# even though pytest hides print() output of passing tests.
+# Optional report file: pytest hides print() output of passing tests.
 REPORT_PATH = os.environ.get("QSIM_PROBE_REPORT")
 
 PROBE = r"""

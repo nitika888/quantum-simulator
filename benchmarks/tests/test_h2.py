@@ -46,7 +46,7 @@ def test_cudaq_hartree_fock_energy_matches_pyscf(eq, cudaq_backend):
     assert e == pytest.approx(eq.e_hf, abs=1e-10)
 
 
-def test_cudaq_spin_operator_spectrum_matches_ours(eq, cudaq_backend):
+def test_cudaq_spin_operator_ground_state_matches_fci(eq, cudaq_backend):
     op = cudaq_backend.spin_operator(eq.hamiltonian)
     ev = np.linalg.eigvalsh(np.array(op.to_matrix()))
     assert ev[0] == pytest.approx(eq.e_fci, abs=1e-9)
@@ -64,9 +64,9 @@ def test_shared_optimizer_reproduces_phase1_vqe(eq):
     """`minimize_bfgs` on the own simulator is the phase 1 VQE, not a re-implementation."""
     from own_sim import load_phase1_vqe
     phase1 = load_phase1_vqe().run_vqe(load_phase1_vqe().build_h2(h.EQUILIBRIUM_ANGSTROM))
-    ours = h.minimize_bfgs(h.own_energy_fn(eq.hamiltonian), np.zeros(2))
-    assert ours.energy == pytest.approx(phase1.energy, abs=1e-12)
-    assert ours.n_evaluations == phase1.n_evaluations
+    shared = h.minimize_bfgs(h.own_energy_fn(eq.hamiltonian), np.zeros(2))
+    assert shared.energy == pytest.approx(phase1.energy, abs=1e-12)
+    assert shared.n_evaluations == phase1.n_evaluations
 
 
 def test_own_vqe_within_chemical_accuracy_at_equilibrium(eq):

@@ -1,18 +1,10 @@
-"""Time the same circuit on 10 qubits and up, and save the results.
+"""Time the same circuit on 10 qubits and up, and save the median times.
 
-Usage (from the repo root, after `make build`):
+Key figure: ns per amplitude per gate, flat while CPU-bound, rising once memory-bound. Only
+circuit.run(state) is timed; amplitudes() would copy the whole state (4 GiB at 28 qubits).
 
-    python bench/bench.py --label baseline
-    OMP_NUM_THREADS=6 python bench/bench.py --label omp-6
-
-Each size runs the same pattern of gates (see build_circuit), several times;
-the median time is reported. The main number to compare is
-"ns per amplitude per gate": time / (gates * 2^n). It stays roughly flat while
-the CPU is the limit and rises once memory bandwidth becomes the limit.
-
-Only circuit.run(state) is timed. The state is created beforehand, and
-amplitudes() is never called, because that would copy the whole state into
-Python (4 GiB at 28 qubits).
+    python benchmarks/src/thread_scaling.py --label baseline       # from the repo root, after make build
+    OMP_NUM_THREADS=6 python benchmarks/src/thread_scaling.py --label omp-6
 """
 
 from __future__ import annotations
@@ -28,7 +20,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]  # benchmarks/src/ -> repo root
 sys.path.insert(0, str(ROOT / "python"))
 
 import qsim  # noqa: E402
@@ -51,9 +43,7 @@ def ram_capped_max_qubits(ram: int) -> int:
 
 
 def build_circuit(n: int) -> qsim.Circuit:
-    """One layer of each gate kind, so every kernel shows up in the timing:
-    H on all (generic 2x2), CX chain (controlled), RZ and T on all (diagonal,
-    phase-only), and one MCZ over all qubits (multi-controlled)."""
+    """One layer of each kernel: H (2x2), a CX chain, RZ and T (diagonal), one MCZ over all qubits."""
     c = qsim.Circuit(n)
     for q in range(n):
         c.h(q)
@@ -100,8 +90,9 @@ def cpu_name() -> str:
 
 def time_one_size(n: int) -> dict:
     circ = build_circuit(n)
-    state = qsim.State(n)  # allocating also touches every page, so no warm-up
-    if n < 24:             # needed for the big sizes; small ones get one anyway
+    # Allocating touches every page, so big states need no warm-up; small ones get one anyway.
+    state = qsim.State(n)
+    if n < 24:
         circ.run(state)
     times = []
     for _ in range(repeats_for(n)):
@@ -166,7 +157,7 @@ def main() -> None:
         "omp_num_threads_env": env_threads,
         "results": rows,
     }
-    path = ROOT / "bench" / "results" / f"{args.label}.json"
+    path = ROOT / "benchmarks" / "results" / "thread_scaling" / f"{args.label}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=2) + "\n")
     print(f"\nsaved {path.relative_to(ROOT)}")

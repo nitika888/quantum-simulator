@@ -1,11 +1,6 @@
-"""Max-cut on a 5-node graph with QAOA, on the local Aer simulator.
+"""Max-cut on a 5-node graph with QAOA: IBM's QAOA tutorial, but on Aer instead of hardware, with no error mitigation.
 
-Follows IBM's "Quantum approximate optimization algorithm" tutorial, with two
-differences: it runs on the Aer simulator instead of real IBM hardware, and it
-uses no error mitigation (Aer is noise-free).
-
-Run:  python maxcut_qaoa.py [--seed 42]
-Writes plots and results/qaoa_result.json next to this file.
+Run:  python maxcut_qaoa.py [--seed 42]   (writes plots and results/qaoa_result.json)
 """
 
 import argparse
@@ -37,7 +32,6 @@ SEED = args.seed
 RESULTS = Path(__file__).resolve().parent / "results"
 RESULTS.mkdir(exist_ok=True)
 
-# n=5 nodes
 n = 5
 edge_list = [
     (0, 1, 1.0),
@@ -54,30 +48,26 @@ plt.figure()
 draw_graph(graph, node_size=600, node_color="hotpink", with_labels=True)
 plt.savefig(RESULTS / "qaoa_graph.png", dpi=150)
 
-# 1: map classical inputs to a quantum problem
 maxcut = Maxcut(graph)
 maxcut_problem = maxcut.to_optimization_problem()
 print(maxcut_problem.prettyprint())
 
-# build the cost hamiltonian
 qubo = OptimizationProblemToQubo().convert(maxcut_problem)
 cost_hamiltonian, offset = to_ising(qubo)  # max -> min form
 print("Cost Function Hamiltonian:", cost_hamiltonian)
 print("Offset:", offset)
 
-# build the qaoa ansatz circuit
 circuit = QAOAAnsatz(cost_operator=cost_hamiltonian, reps=2)
 circuit.measure_all()
 circuit.draw("mpl", filename=RESULTS / "qaoa_circuit.png")
 
-# 2: optimize the circuit (tutorial: for an IBM backend; here: for Aer)
+# Transpile for Aer (the tutorial targets an IBM backend).
 backend = AerSimulator()
 pm = generate_preset_pass_manager(optimization_level=3, backend=backend, seed_transpiler=SEED)
 candidate_circuit = pm.run(circuit)
 
-# 3: execute. Tutorial: IBM Runtime Estimator in a Session, with error mitigation.
-# Here: Aer Estimator, no mitigation. The circuit still has its measurements, so
-# Aer runs 1024 shots and the cost is a sampled estimate; the seed fixes that noise.
+# Tutorial: IBM Runtime Estimator with error mitigation; here Aer, none. The circuit keeps its
+# measurements, so Aer estimates the cost from 1024 shots; the seed fixes that noise.
 initial_gamma = np.pi
 initial_beta = np.pi / 2
 init_params = [initial_beta, initial_beta, initial_gamma, initial_gamma]
@@ -105,7 +95,6 @@ result = minimize(
 )
 print(result)
 
-# convergence plot
 plt.figure(figsize=(12, 6))
 plt.plot(objective_func_vals)
 plt.xlabel("Iteration")
@@ -113,7 +102,7 @@ plt.ylabel("Cost")
 plt.title("QAOA max-cut: cost per optimiser iteration (Aer, 5 nodes)")
 plt.savefig(RESULTS / "qaoa_convergence.png", dpi=150)
 
-# sample the optimised circuit (tutorial: IBM Runtime Sampler; here: Aer Sampler)
+# Sample with Aer (the tutorial uses the IBM Runtime Sampler).
 optimized_circuit = candidate_circuit.assign_parameters(result.x)
 sampler = AerSampler(seed=SEED)
 shots = 10_000
@@ -125,7 +114,6 @@ final_distribution_bin = {key: val / shots for key, val in counts_bin.items()}
 print(final_distribution_int)
 
 
-# post-process: turn the most likely bitstring into 2 groups of nodes
 def to_bitstring(integer, num_bits):
     result = np.binary_repr(integer, width=num_bits)
     return [int(digit) for digit in result]
@@ -135,8 +123,7 @@ keys = list(final_distribution_int.keys())
 values = list(final_distribution_int.values())
 most_likely = keys[np.argmax(np.abs(values))]
 most_likely_bitstring = to_bitstring(most_likely, len(graph))
-# Qiskit bitstrings are reversed: the last character is node (qubit) 0.
-# Reverse so that most_likely_bitstring[i] is node i.
+# Qiskit bitstrings are reversed (last character = node 0); reverse so index i is node i.
 most_likely_bitstring.reverse()
 
 print("Result bitstring:", most_likely_bitstring)
@@ -144,7 +131,6 @@ print("Result bitstring:", most_likely_bitstring)
 partition = maxcut.interpret(np.array(most_likely_bitstring))
 print("Partition:", partition)
 
-# distribution plot, the top 4 bars in hotpink
 plt.rcParams.update({"font.size": 10})
 labels = sorted(final_distribution_bin)
 probs = np.array([final_distribution_bin[b] for b in labels])
@@ -160,7 +146,7 @@ plt.tight_layout()
 plt.savefig(RESULTS / "qaoa_distribution.png", dpi=150)
 
 
-# brute force check
+# Brute-force check over all 2^n splits.
 def cut_value(bits):
     return sum(w for u, v, w in edge_list if bits[u] != bits[v])
 

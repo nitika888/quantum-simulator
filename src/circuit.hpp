@@ -8,9 +8,8 @@
 
 namespace qsim {
 
-// Every gate a circuit can hold. Named gates (not raw matrices) so a circuit
-// can be drawn, serialized, and later given per-gate fast paths. Gate::U is
-// the escape hatch for an arbitrary 2x2 matrix.
+// Named gates, not raw matrices, so a circuit can be drawn, serialized and given per-gate
+// fast paths later. Gate::U holds an arbitrary 2x2 matrix.
 enum class Gate {
     H, X, Y, Z, S, T,      // 1 qubit, no parameters
     RX, RY, RZ, PHASE,     // 1 qubit, 1 angle
@@ -32,9 +31,7 @@ struct Op {
     Mat2 u{};                    // only used by Gate::U
 };
 
-// An ordered list of ops on a fixed number of qubits. Building a circuit does
-// no simulation; run() applies it to a State. The same circuit can be run any
-// number of times, serialized, or (later) handed to another backend.
+// An ordered list of ops. Building does no simulation; run() applies it to a State, any number of times.
 class Circuit {
 public:
     explicit Circuit(int n_qubits);

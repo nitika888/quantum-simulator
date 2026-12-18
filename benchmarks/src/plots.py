@@ -1,8 +1,6 @@
 """All benchmark plots, drawn from the CSVs alone (so `make plots` needs no rerun).
 
-Colours: the first three slots of a colour-blind-validated categorical palette,
-one per engine (own simulator = blue, CUDA-Q CPU = orange, CUDA-Q GPU = aqua).
-A variant of an engine (1 thread, fp32) keeps its engine's colour and is dashed.
+One colour-blind-safe colour per engine (mine blue, CUDA-Q CPU orange, GPU aqua); variants are dashed.
 """
 
 from __future__ import annotations
@@ -49,10 +47,6 @@ def read_csv(path: Path) -> list[dict]:
 def _num(x: str) -> float | None:
     return float(x) if x not in ("", None) else None
 
-
-# --------------------------------------------------------------------------- #
-# GHZ
-# --------------------------------------------------------------------------- #
 
 def ghz_series(rows: list[dict]) -> dict[tuple[str, str], dict[int, tuple[float, float]]]:
     """(backend, precision) -> {n: (median_s, std_s)} for rows with status ok."""
@@ -143,10 +137,6 @@ def plot_ghz(csv_path: Path, out_png: Path) -> None:
     fig.savefig(out_png, dpi=150)
     plt.close(fig)
 
-
-# --------------------------------------------------------------------------- #
-# H2
-# --------------------------------------------------------------------------- #
 
 def plot_h2_pes(csv_path: Path, out_png: Path, e_dissociation: float | None = None,
                 machine: str = "", fci_min: tuple[float, float] | None = None) -> None:

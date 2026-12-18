@@ -1,13 +1,7 @@
-"""CUDA-Q kernels and target selection (imported only when CUDA-Q is used).
+"""CUDA-Q kernels and target selection, imported only when CUDA-Q is used.
 
-Verified against CUDA-Q 0.17.0:
-  * `cudaq.get_state` returns amplitudes with qubit 0 as the least significant
-    bit of the index, the same convention as the own simulator.
-  * `qpp-cpu` is fp64 only; `nvidia` takes `option="fp64"` or `"fp32"`. The
-    precision actually in use is read back with `get_target().get_precision()`.
-  * `cudaq.kernels.uccsd(qubits, thetas, n_electrons, n_qubits)` assumes
-    interleaved spin orbitals (even = alpha, odd = beta), like OpenFermion,
-    and has 3 parameters for H2/STO-3G (alpha single, beta single, one double).
+Checked on CUDA-Q 0.17.0: get_state puts qubit 0 in the least significant bit, as qsim does;
+qpp-cpu is fp64 only; uccsd assumes interleaved spin orbitals and has 3 parameters for H2/STO-3G.
 """
 
 from __future__ import annotations
@@ -45,11 +39,8 @@ def gpu_target_available() -> bool:
 
 
 def set_target(device: str, precision: str = "fp64") -> str:
-    """Select qpp-cpu (fp64) or nvidia (fp64/fp32) and verify the precision.
-
-    Returns the target name. Raises if the requested precision is not what
-    CUDA-Q reports, so a silent fp32 fallback can never enter an fp64 column.
-    """
+    """Select qpp-cpu or nvidia and return its name; raise if CUDA-Q reports another precision,
+    so a silent fp32 fallback can't enter an fp64 column."""
     if device == "cpu":
         if precision != "fp64":
             raise ValueError("qpp-cpu only simulates in fp64")
@@ -90,11 +81,9 @@ def simulate_and_sync(kernel, n_qubits: int, *args):
 
 
 def spin_operator(pauli_sum: Sequence[tuple[float, str]]):
-    """Our Pauli strings (rightmost character = qubit 0) -> cudaq SpinOperator.
+    """My Pauli strings (rightmost character = qubit 0) -> cudaq SpinOperator.
 
-    Built from indexed single-qubit operators, never from CUDA-Q word strings,
-    so there is no string-order convention to get wrong.
-    """
+    Built from indexed operators, not CUDA-Q word strings, so no string order can go wrong."""
     factories = {"X": cudaq.spin.x, "Y": cudaq.spin.y, "Z": cudaq.spin.z}
     total = None
     for coef, pauli in pauli_sum:

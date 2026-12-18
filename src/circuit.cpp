@@ -112,7 +112,7 @@ void Circuit::validate(const Op& op) const {
             throw  std::invalid_argument("Qubit index out of range");
         }
 
-     std::size_t bit = 1ULL << q; // bit with 1 adn position q
+     std::size_t bit = 1ULL << q;
 
     if (mask & bit)
     {

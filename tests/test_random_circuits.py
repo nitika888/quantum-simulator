@@ -1,8 +1,4 @@
-"""Compare the C++ simulator against the NumPy oracle on random circuits.
-
-Index arithmetic bugs are silent: a wrong bit position still gives a valid
-looking state. Random circuits on 1..6 qubits catch them.
-"""
+"""C++ simulator vs the NumPy reference on random 1-6 qubit circuits, which catch silent index bugs."""
 
 import numpy as np
 import pytest

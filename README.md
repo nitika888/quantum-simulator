@@ -1,11 +1,16 @@
 # qs: quantum simulator
 
-A statevector quantum simulator written from scratch in C++17, with Python bindings.
+[![CI](https://github.com/nitika888/quantum-simulator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nitika888/quantum-simulator/actions/workflows/ci.yml)
+
+A statevector quantum simulator written from scratch in C++17, with Python bindings; its H2 VQE matches FCI to about 1e-14 Ha.\
+Build it and run all tests (C++ and Python) with `make test`, after the [Python 3.12 setup](#build-and-test-macos--linux) below.
 
 - H2 VQE on this simulator matches FCI to about 1e-14 Ha
 - Cross-checked against NVIDIA CUDA-Q ([benchmarks](benchmarks/README.md))
 - QAOA max-cut on Qiskit Aer, and this simulator checked against Aer ([examples/qaoa](examples/qaoa/README.md))
-- On 28-qubit GHZ, CUDA-Q on a T4 GPU was 48x faster than this simulator on a 2-vCPU host (fp64)
+- On 28-qubit GHZ, CUDA-Q on a T4 GPU was 48x faster than this simulator on a 2-vCPU host (fp64).
+  Both ran on one Colab VM, but they used different hardware (a GPU against only 2 vCPUs),
+  so the 48x is indicative only.
 
 | Phase | Status |
 |---|---|
@@ -44,7 +49,7 @@ entirely on this simulator:
   Hamiltonian by OpenFermion (nuclear repulsion included) and mapped to 4 qubits with
   Jordan-Wigner: 15 Pauli strings.
 - **Ansatz:** UCCSD (1 single + 1 double excitation, 2 parameters) from Hartree-Fock,
-  built as a `qsim.Circuit` of our own gates: each Pauli term exp(iφP) is a basis change,
+  built from this simulator's own gates: each Pauli term exp(iφP) is a basis change,
   a CNOT ladder and an `rz`.
 - **Energy:** a weighted sum of `State.expectation()` values, minimised with scipy BFGS.
 
@@ -90,11 +95,11 @@ From about 22 qubits the threaded runs are limited by memory bandwidth (~250 GB/
 18 threads), not by the CPU. Below the threshold the OpenMP build runs about 5-10% slower
 than a build without OpenMP, even though no threads start.
 
-Reproduce (results land in `bench/results/<label>.json`, with the git commit and the
+Reproduce (results land in `benchmarks/results/thread_scaling/<label>.json`, with the git commit and the
 number of threads that really ran):
 
 ```
-OMP_NUM_THREADS=6 python bench/bench.py --label omp-6
+OMP_NUM_THREADS=6 python benchmarks/src/thread_scaling.py --label omp-6
 ```
 
 The benchmark caps the size so the state uses at most 25% of RAM (28 qubits = 4 GiB).
