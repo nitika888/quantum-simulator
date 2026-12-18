@@ -1,0 +1,11 @@
+# Python 3.12 (the version the repo's CI uses; these pins have no 3.15 wheels).
+# Versions from `pip freeze` in the venv the results were produced with.
+qiskit==2.6.3
+qiskit-aer==0.18.4
+qiskit-addon-opt-mapper==0.1.0
+rustworkx==0.18.1
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+pylatexenc==2.11  # circuit.draw("mpl")
+pytest==9.2.0
