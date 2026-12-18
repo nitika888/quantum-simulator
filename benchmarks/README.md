@@ -191,6 +191,7 @@ CLI options: `python src/ghz_benchmark.py --help` (`--max-qubits`, `--time-limit
 | `src/own_sim.py` | imports the core `qsim` module and the phase 1 VQE without modifying them |
 | `src/hardware.py` | free RAM/VRAM, GPU detection, memory estimator, machine description |
 | `src/plots.py`, `src/summarize.py` | plots and headline numbers, from the CSVs only |
+| `src/thread_scaling.py` | OpenMP thread scaling of my simulator alone (root README's Performance table); results in `results/thread_scaling/` |
 | `tests/` | pytest suite (CUDA-Q tests skip if it is not installed; GPU tests need a GPU) |
 
 ## Limitations

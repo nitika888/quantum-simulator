@@ -2,8 +2,8 @@
 
 Usage (from the repo root, after `make build`):
 
-    python bench/bench.py --label baseline
-    OMP_NUM_THREADS=6 python bench/bench.py --label omp-6
+    python benchmarks/src/thread_scaling.py --label baseline
+    OMP_NUM_THREADS=6 python benchmarks/src/thread_scaling.py --label omp-6
 
 Each size runs the same pattern of gates (see build_circuit), several times;
 the median time is reported. The main number to compare is
@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]  # benchmarks/src/ -> repo root
 sys.path.insert(0, str(ROOT / "python"))
 
 import qsim  # noqa: E402
@@ -166,7 +166,7 @@ def main() -> None:
         "omp_num_threads_env": env_threads,
         "results": rows,
     }
-    path = ROOT / "bench" / "results" / f"{args.label}.json"
+    path = ROOT / "benchmarks" / "results" / "thread_scaling" / f"{args.label}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(out, indent=2) + "\n")
     print(f"\nsaved {path.relative_to(ROOT)}")

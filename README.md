@@ -94,11 +94,11 @@ From about 22 qubits the threaded runs are limited by memory bandwidth (~250 GB/
 18 threads), not by the CPU. Below the threshold the OpenMP build runs about 5-10% slower
 than a build without OpenMP, even though no threads start.
 
-Reproduce (results land in `bench/results/<label>.json`, with the git commit and the
+Reproduce (results land in `benchmarks/results/thread_scaling/<label>.json`, with the git commit and the
 number of threads that really ran):
 
 ```
-OMP_NUM_THREADS=6 python bench/bench.py --label omp-6
+OMP_NUM_THREADS=6 python benchmarks/src/thread_scaling.py --label omp-6
 ```
 
 The benchmark caps the size so the state uses at most 25% of RAM (28 qubits = 4 GiB).
