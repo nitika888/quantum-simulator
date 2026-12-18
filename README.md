@@ -1,5 +1,7 @@
 # qs: quantum simulator
 
+[![CI](https://github.com/nitika888/quantum-simulator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nitika888/quantum-simulator/actions/workflows/ci.yml)
+
 A statevector quantum simulator written from scratch in C++17, with Python bindings.
 
 - H2 VQE on this simulator matches FCI to about 1e-14 Ha
