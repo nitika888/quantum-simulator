@@ -100,7 +100,7 @@ def test_unknown_gate_name_raises():
         qsim.Circuit(2).append({"gate": "foo", "qubits": [0]})
 
 
-# --- validate(): ops are rejected when appended, not later at run time ------
+# validate() rejects a bad op when it is appended, not later at run time.
 
 @pytest.mark.parametrize(
     "op",
@@ -122,7 +122,7 @@ def test_invalid_ops_are_rejected_on_append(op):
     c = qsim.Circuit(2)
     with pytest.raises(ValueError):
         c.append(op)
-    assert len(c) == 0  # nothing was added
+    assert len(c) == 0
 
 
 def test_builder_methods_are_validated_too():

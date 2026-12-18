@@ -12,10 +12,8 @@ namespace {
 constexpr double kInvSqrt2 = 0.70710678118654752440;
 
 #ifdef _OPENMP
-// Gate loops use OpenMP threads only for states with at least this many
-// amplitudes. Below it, starting the threads costs more than they save:
-// benchmarks (benchmarks/results/thread_scaling) showed 2^14 and 2^15 got slower with threads,
-// 2^16 broke even, and 2^17 and up got faster with both 6 and 18 threads.
+// Threads only pay off from 2^17 amplitudes: in benchmarks/results/thread_scaling, 2^14-2^15
+// got slower with threads, 2^16 broke even, 2^17 and up got faster (6 and 18 threads).
 constexpr std::size_t kParallelMinSize = std::size_t(1) << 17;
 #endif
 const cplx kI(0.0, 1.0);
@@ -27,7 +25,7 @@ double parity_sign(std::size_t i, std::size_t mask) {
     int count=0;
     while(x>0)
     {
-        if((x&1) ==1) // bit =1
+        if((x&1) ==1)
         {
             count++;
         }
@@ -56,18 +54,15 @@ void State::check_qubit(int q) const {
     }
 }
 
-// A single-qubit gate on qubit k pairs up amplitudes whose indices differ
-// only in bit k, and applies the 2x2 matrix to each pair. There are 2^(n-1)
-// such pairs. For pair number j, index i0 is j with a 0 inserted at bit k.
+// A gate on qubit k applies the 2x2 matrix to the 2^(n-1) pairs of indices that differ only
+// in bit k; pair j's index i0 is j with a 0 inserted at bit k.
 void State::apply_1q(int target, const Mat2& u) {
     check_qubit(target);
     const std::size_t pairs = std::size_t(1) << (n_ - 1);
     const std::size_t low_mask = (std::size_t(1) << target) - 1;
     const std::size_t bit = std::size_t(1) << target;
 
-    // Threads are safe here: pair j reads and writes only psi_[i0] and
-    // psi_[i1], and no two pairs share an index, so iterations never touch
-    // the same amplitude.
+    // Thread-safe: each pair touches only its own two amplitudes.
 #ifdef _OPENMP
 #pragma omp parallel for if (psi_.size() >= kParallelMinSize)
 #endif
@@ -81,10 +76,8 @@ void State::apply_1q(int target, const Mat2& u) {
     }
 }
 
-// Same loop as apply_1q, but skip pairs unless every control bit is 1.
-// All controls are combined into one bit mask, so the check is a single AND
-// however many controls there are. Control bits are identical in i0 and i1
-// because no control equals the target.
+// As apply_1q, skipping pairs unless every control bit is 1 (one AND with a mask). Controls
+// never equal the target, so their bits match in i0 and i1.
 void State::apply_multi_controlled_1q(const std::vector<int>& controls,
                                       int target, const Mat2& u) {
     check_qubit(target);
@@ -105,8 +98,7 @@ void State::apply_multi_controlled_1q(const std::vector<int>& controls,
     const std::size_t low_mask = (std::size_t(1) << target) - 1;
     const std::size_t bit = std::size_t(1) << target;
 
-    // Same pairs as apply_1q (disjoint, so safe to split across threads);
-    // skipping a pair with `continue` is fine inside a parallel loop.
+    // Disjoint pairs, so thread-safe; `continue` is fine inside a parallel loop.
 #ifdef _OPENMP
 #pragma omp parallel for if (psi_.size() >= kParallelMinSize)
 #endif
@@ -176,10 +168,8 @@ void State::phase(int q, double theta) {
     apply_1q(q, {1.0, 0.0, 0.0, std::polar(1.0, theta)});
 }
 
-// Swap exchanges amplitudes whose indices have bit a = 1, bit b = 0 with the
-// partner that has bit a = 0, bit b = 1. Indices where the two bits are equal
-// stay put. Selecting only the (a=1, b=0) member of each pair visits every
-// pair exactly once.
+// Swap each (bit a = 1, bit b = 0) amplitude with its (0, 1) partner; visiting only the
+// (1, 0) side covers every pair once. Equal bits stay put.
 void State::swap(int a, int b) {
     check_qubit(a);
     check_qubit(b);
@@ -188,9 +178,7 @@ void State::swap(int a, int b) {
     }
     const std::size_t bit_a = std::size_t(1) << a;
     const std::size_t bit_b = std::size_t(1) << b;
-    // Only iterations with (bit a = 1, bit b = 0) write, each to itself and
-    // its partner j (bit a = 0, bit b = 1). A partner never does any writing
-    // of its own, so no two threads touch the same amplitude.
+    // Only (1, 0) iterations write, to themselves and their partner, so threads never overlap.
 #ifdef _OPENMP
 #pragma omp parallel for if (psi_.size() >= kParallelMinSize)
 #endif
@@ -218,9 +206,8 @@ double State::prob_one(int q) const {
     return p;
 }
 
-// Outcome 1 if a uniform draw r in [0, 1) falls below P(1). Then zero the
-// amplitudes that disagree with the outcome and rescale the rest by
-// 1/sqrt(P(outcome)) so the state is normalized again.
+// Outcome 1 if a uniform r in [0, 1) is below P(1); zero the other branch and rescale
+// by 1/sqrt(P(outcome)).
 int State::measure(int q) {
     const double p1 = prob_one(q);
     const double r = std::uniform_real_distribution<double>(0.0, 1.0)(rng_);
@@ -257,12 +244,8 @@ std::vector<std::uint64_t> State::sample(int shots) {
     return out;
 }
 
-// A Pauli string P maps each basis state to one other basis state:
-//   P|i> = i^{n_y} * (-1)^{popcount(i & z_mask)} * |i ^ x_mask>
-// where x_mask marks the X and Y qubits (they flip the bit), z_mask marks the
-// Z and Y qubits (they give a sign when the bit is 1), and Y = i X Z supplies
-// one factor of i each. So <psi|P|psi> is a single pass over the amplitudes,
-// with no copy of the state and no gates applied.
+// P|i> = i^{n_y} (-1)^{popcount(i & z_mask)} |i ^ x_mask>, with x_mask = X and Y qubits,
+// z_mask = Z and Y qubits (Y = i X Z). So <psi|P|psi> is one pass, with no copy and no gates.
 double State::expectation(const std::string& pauli) const {
     if (static_cast<int>(pauli.size()) != n_) {
         throw std::invalid_argument("Pauli string needs one character per qubit (" +

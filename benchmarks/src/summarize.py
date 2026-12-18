@@ -1,9 +1,7 @@
-"""Headline numbers for the README, computed from the result CSVs only.
+"""Headline numbers for the README, read from the result CSVs only; anything missing prints as "pending".
 
     python src/summarize.py results          # Colab (headline) results
     python src/summarize.py results/mac      # Mac results
-
-Prints nothing it cannot read from a file; anything missing is "pending".
 """
 
 from __future__ import annotations

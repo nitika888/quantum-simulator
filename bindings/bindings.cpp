@@ -71,9 +71,8 @@ Op op_from_dict(const py::dict& d) {
 PYBIND11_MODULE(qsim, m) {
     m.doc() = "Own CPU statevector quantum simulator (qubit 0 = least significant bit).";
 
-    // Private helper for the benchmark: was this module compiled with OpenMP,
-    // and how many threads does a parallel region really start? Reporting
-    // the real count makes a silent single-threaded fallback obvious.
+    // Private benchmark helper: OpenMP on or off, and the threads a parallel region really
+    // starts, so a silent single-threaded fallback shows.
     m.def("_build_info", []() {
         py::dict info;
 #ifdef _OPENMP

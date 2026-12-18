@@ -1,20 +1,7 @@
-"""GHZ statevector benchmark: own simulator (CPU) vs CUDA-Q CPU vs CUDA-Q GPU.
+"""GHZ statevector benchmark (fp64): my simulator vs CUDA-Q qpp-cpu and the nvidia GPU target.
 
-Columns (all fp64 / complex128 unless labelled):
-  own-cpu      the repo's C++ simulator, OpenMP with every thread it starts
-  own-cpu-1t   the same, pinned to 1 thread (qpp-cpu runs single-threaded,
-               so this is the like-for-like CPU comparison)
-  cudaq-cpu    CUDA-Q `qpp-cpu` target
-  cudaq-gpu    CUDA-Q `nvidia` target, option fp64 (plus fp32 with --include-fp32)
-
-What is timed: building and simulating the full statevector from |0..0>
-(own: `Circuit.simulate()`; CUDA-Q: `cudaq.get_state` + reading one amplitude,
-which forces GPU work to finish). No sampling, no copy of the state to NumPy.
-
-Each backend runs in its own subprocess, so OMP_NUM_THREADS can differ per
-backend and a crash or out-of-memory kill in one backend cannot take the others
-down. Before every n the worker checks for 1.5x the statevector size in free
-RAM (CPU) or VRAM (GPU) and skips what does not fit.
+One subprocess per backend, so each sets its own threads and a crash stays contained. Sizes needing
+more than 1.5x the state in free RAM/VRAM are skipped.
 
     python src/ghz_benchmark.py                   # n = 20..30, writes results/
     python src/ghz_benchmark.py --quick           # n = 20..21, < 2 min on CPU
@@ -57,10 +44,6 @@ CROSSVAL_ASYM_N = (3, 4, 6, 9)
 Op = tuple[str, tuple[int, ...], tuple[float, ...]]
 
 
-# --------------------------------------------------------------------------- #
-# Circuits, defined once as op lists and built for each simulator
-# --------------------------------------------------------------------------- #
-
 def ghz_ops(n: int) -> list[Op]:
     """H on qubit 0, then CNOT(i, i+1) down the chain."""
     if n < 1:
@@ -69,12 +52,7 @@ def ghz_ops(n: int) -> list[Op]:
 
 
 def asymmetric_ops(n: int) -> list[Op]:
-    """A small circuit whose output changes if the qubit order is reversed.
-
-    GHZ is symmetric under reversing the qubits (|0..0> + |1..1>), so it cannot
-    catch an endianness bug. This one puts different single-qubit rotations on
-    different qubits and uses CNOTs in both directions.
-    """
+    """A circuit whose output changes if the qubit order is reversed (GHZ is symmetric, so can't)."""
     if n < 3:
         raise ValueError("the asymmetric circuit needs at least 3 qubits")
     ops: list[Op] = [
@@ -125,11 +103,7 @@ def reference_statevector(n: int, ops: Sequence[Op]) -> np.ndarray:
 
 
 def max_diff_up_to_global_phase(a: np.ndarray, b: np.ndarray) -> float:
-    """max |a e^{i phi} - b| with phi chosen to align a with b.
-
-    Two statevectors that differ only by a global phase describe the same
-    physical state; the phase is taken from their overlap <a|b>.
-    """
+    """max |a e^{i phi} - b|, with the global phase phi taken from the overlap <a|b>."""
     a = np.asarray(a, dtype=np.complex128)
     b = np.asarray(b, dtype=np.complex128)
     if a.shape != b.shape:
@@ -138,10 +112,6 @@ def max_diff_up_to_global_phase(a: np.ndarray, b: np.ndarray) -> float:
     phase = overlap / abs(overlap) if abs(overlap) > 1e-300 else 1.0
     return float(np.max(np.abs(a * phase - b)))
 
-
-# --------------------------------------------------------------------------- #
-# Backends
-# --------------------------------------------------------------------------- #
 
 @dataclass(frozen=True)
 class Backend:
@@ -156,6 +126,7 @@ class Backend:
 
 BACKENDS: dict[str, Backend] = {b.key: b for b in (
     Backend("own-cpu", "own-cpu", "fp64", "cpu", "own", "Own simulator, CPU (all threads)"),
+    # qpp-cpu is single-threaded, so this is the like-for-like CPU column.
     Backend("own-cpu-1t", "own-cpu-1t", "fp64", "cpu", "own", "Own simulator, CPU (1 thread)",
             {"OMP_NUM_THREADS": "1"}),
     Backend("cudaq-cpu", "cudaq-cpu", "fp64", "cpu", "cudaq", "CUDA-Q qpp-cpu"),
@@ -207,10 +178,6 @@ def statevector(backend: Backend, n: int, ops: Sequence[Op]) -> np.ndarray:
     return cudaq_backend.statevector(cudaq_backend.kernel_from_ops(n, ops))
 
 
-# --------------------------------------------------------------------------- #
-# Cross-validation
-# --------------------------------------------------------------------------- #
-
 @dataclass
 class CrossCheck:
     circuit: str
@@ -223,11 +190,7 @@ class CrossCheck:
 
 
 def cross_validate(backends: Sequence[Backend], tol: float = STATE_TOL) -> list[CrossCheck]:
-    """Compare every backend's full statevector with the NumPy oracle.
-
-    All columns agreeing with one oracle means they agree with each other.
-    fp32 columns are held to a looser 1e-5 and labelled as such.
-    """
+    """Compare every backend's statevector with the NumPy reference; fp32 gets a looser 1e-5."""
     checks: list[CrossCheck] = []
     cases = [("ghz", n, ghz_ops(n)) for n in CROSSVAL_GHZ_N]
     cases += [("asymmetric", n, asymmetric_ops(n)) for n in CROSSVAL_ASYM_N]
@@ -242,10 +205,6 @@ def cross_validate(backends: Sequence[Backend], tol: float = STATE_TOL) -> list[
                                      bool(diff <= limit and dtype_ok)))
     return checks
 
-
-# --------------------------------------------------------------------------- #
-# Timing worker (runs inside a subprocess per backend)
-# --------------------------------------------------------------------------- #
 
 @dataclass
 class Row:
@@ -265,13 +224,9 @@ class Row:
 
 
 def predict_next_seconds(history: Sequence[tuple[int, float]], n_next: int) -> float:
-    """Predict the median runtime at `n_next` qubits from earlier (n, median_s) points.
+    """Extrapolate the runtime at n_next from earlier (n, median_s) points; 0.0 if there are none.
 
-    Used to stop a slow backend *before* it starts a size that would blow past
-    --time-limit (a statevector simulation doubles in memory, and roughly in
-    time, with every qubit). `history` is in increasing n and may be empty.
-    Return 0.0 when there is nothing to extrapolate from.
-    """
+    Lets a slow backend stop before a size that would exceed --time-limit."""
     if not history:
         return 0.0
 
@@ -358,10 +313,6 @@ def _worker_main(args: argparse.Namespace) -> int:
         print("RESULT " + json.dumps(asdict(row)), flush=True)
     return 0
 
-
-# --------------------------------------------------------------------------- #
-# Orchestrator
-# --------------------------------------------------------------------------- #
 
 def run_backend_subprocess(backend: Backend, args: argparse.Namespace,
                            log: Callable[[str], None] = print) -> list[Row]:

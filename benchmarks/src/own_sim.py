@@ -1,8 +1,6 @@
-"""Bridge to the repo's own simulator (`qsim`) and its phase 1 H2 VQE.
+"""Imports my simulator (`qsim`) and the root H2 VQE without modifying either.
 
-The benchmarks never modify the core: they import the built `qsim` module from
-`<repo>/python/` and load `<repo>/python/h2_vqe.py` under the name
-`phase1_h2_vqe`, so it cannot clash with `benchmarks/src/h2_vqe.py`.
+python/h2_vqe.py loads as `phase1_h2_vqe`, so it can't clash with benchmarks/src/h2_vqe.py.
 """
 
 from __future__ import annotations
@@ -51,8 +49,7 @@ def load_phase1_vqe() -> ModuleType:
     try:
         spec.loader.exec_module(module)
     finally:
-        # The phase 1 module puts python/ at the front of sys.path; undo that so
-        # `import h2_vqe` keeps meaning benchmarks/src/h2_vqe.py.
+        # The root module prepends python/ to sys.path; undo it so h2_vqe stays the local one.
         sys.path[:] = saved_path
     return module
 

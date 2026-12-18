@@ -64,7 +64,7 @@ def test_sample_matches_probabilities():
     shots = 200_000
     before = sim.amplitudes()
     counts = np.bincount(sim.sample(shots), minlength=8)
-    np.testing.assert_array_equal(sim.amplitudes(), before)  # state untouched
+    np.testing.assert_array_equal(sim.amplitudes(), before)
     p = sim.probabilities()
     sigma = np.sqrt(p * (1 - p) / shots)
     assert np.all(np.abs(counts / shots - p) < 5 * sigma + 1e-12)

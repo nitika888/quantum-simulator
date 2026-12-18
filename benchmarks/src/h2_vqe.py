@@ -1,18 +1,7 @@
-"""H2 VQE (STO-3G, Jordan-Wigner, 4 qubits, UCCSD) on the own simulator and CUDA-Q.
+"""H2 VQE (STO-3G, 4 qubits) on my simulator and CUDA-Q: same Hamiltonian, same BFGS settings.
 
-Both simulators get the *same* qubit Hamiltonian: the phase 1 code
-(`python/h2_vqe.py::build_h2`, PySCF integrals -> OpenFermion -> Jordan-Wigner)
-produces one list of (coefficient, Pauli string); CUDA-Q receives it converted
-term by term into a `cudaq.SpinOperator`.
-
-Ansatz: Hartree-Fock |0011> then UCCSD for 2 electrons in 4 spin orbitals.
-  own:    the phase 1 OpenFermion *singlet* UCCSD, 2 parameters, built from the
-          repo's own gates (Pauli exponentials).
-  CUDA-Q: `cudaq.kernels.uccsd`, 3 parameters (alpha single, beta single, double).
-Both contain the double excitation that makes UCCSD exact for H2 in this basis.
-
-Optimizer: the phase 1 settings for both — scipy BFGS, gtol 1e-6, finite-
-difference gradients — through one shared function, `minimize_bfgs`.
+UCCSD has 2 parameters on mine (singlet) and 3 on CUDA-Q; both include the double excitation
+that makes it exact for H2 in this basis.
 
     python src/h2_vqe.py             # R = 0.30..2.50 Å step 0.05, writes results/
     python src/h2_vqe.py --quick     # 4 bond lengths, < 1 min
@@ -58,10 +47,6 @@ def bond_lengths(start: float = 0.30, stop: float = 2.50, step: float = 0.05) ->
     return [round(start + k * step, 10) for k in range(count)]
 
 
-# --------------------------------------------------------------------------- #
-# Chemistry (PySCF)
-# --------------------------------------------------------------------------- #
-
 @dataclass(frozen=True)
 class Problem:
     R: float
@@ -79,11 +64,9 @@ def problem(R: float) -> Problem:
 
 @functools.lru_cache(maxsize=None)
 def hydrogen_atom_uhf() -> float:
-    """UHF/STO-3G energy of one H atom (one electron, doublet): about -0.4666 Ha.
+    """UHF/STO-3G energy of one H atom, about -0.4666 Ha: twice it is the dissociation limit.
 
-    Twice this is where H2 in STO-3G dissociates to; not -0.5 (the exact
-    atom), because a minimal basis cannot represent the 1s orbital exactly.
-    """
+    Not -0.5 (the exact atom), because the minimal basis can't represent the 1s orbital exactly."""
     from pyscf import gto, scf
     atom = gto.M(atom="H 0 0 0", basis="sto-3g", spin=1, verbose=0)
     return float(scf.UHF(atom).run().e_tot)
@@ -105,10 +88,6 @@ def openfermionpyscf_hamiltonian(R: float):
     mol = run_pyscf(mol, run_scf=True, run_fci=True)
     return jordan_wigner(get_fermion_operator(mol.get_molecular_hamiltonian())), mol
 
-
-# --------------------------------------------------------------------------- #
-# Energy functions, one per simulator
-# --------------------------------------------------------------------------- #
 
 def own_num_parameters() -> int:
     return len(load_phase1_vqe().uccsd_generators())
@@ -138,10 +117,6 @@ def cudaq_term_count(hamiltonian: PauliSum) -> int:
     import cudaq_backend
     return int(cudaq_backend.spin_operator(hamiltonian).term_count)
 
-
-# --------------------------------------------------------------------------- #
-# Optimizer (shared by both simulators)
-# --------------------------------------------------------------------------- #
 
 @dataclass
 class VQERun:
@@ -181,10 +156,6 @@ def run_both(hamiltonian: PauliSum, x0_own: Sequence[float] | None = None,
                        np.zeros(cudaq_num_parameters()) if x0_cudaq is None else x0_cudaq)
     return own, cq
 
-
-# --------------------------------------------------------------------------- #
-# Experiments
-# --------------------------------------------------------------------------- #
 
 @dataclass
 class PESRow:
@@ -320,7 +291,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"UCCSD parameters: own {own_num_parameters()}"
           + (f", CUDA-Q {cudaq_num_parameters()}" if use_cudaq else ""))
 
-    # 1. Convergence at the equilibrium bond length, both from Hartree-Fock.
+    # Convergence at the equilibrium bond length, both starting from Hartree-Fock.
     own, cq = run_both(eq.hamiltonian, use_cudaq=use_cudaq, cudaq_device=args.cudaq_device)
     conv_rows = []
     for name, run in (("own", own), ("cudaq", cq)):
@@ -338,7 +309,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         w.writeheader()
         w.writerows(conv_rows)
 
-    # 2. Bond-length sweep, warm-started.
     Rs = [0.5, EQUILIBRIUM_ANGSTROM, 1.5, 2.5] if args.quick else bond_lengths(args.r_min, args.r_max, args.r_step)
     print(f"Sweeping {len(Rs)} bond lengths from {Rs[0]} to {Rs[-1]} Å (warm-started) ...")
     t0 = time.perf_counter()
@@ -346,7 +316,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     sweep_seconds = time.perf_counter() - t0
     write_csv(out / "h2_pes.csv", rows)
 
-    # 3. Reference numbers.
     e_h = hydrogen_atom_uhf()
     r_eq, e_min = fci_minimum()
     timing = []

@@ -16,8 +16,6 @@ def ideal_ghz(n: int) -> np.ndarray:
     return psi
 
 
-# --- statevector agreement -------------------------------------------------- #
-
 @pytest.mark.parametrize("n", [2, 3, 5, 8, 10])
 def test_ghz_statevector_matches_ideal_on_every_backend(backends, n):
     for b in backends:
@@ -41,8 +39,6 @@ def test_cross_validate_passes_everywhere(backends):
     checks = g.cross_validate(backends)
     assert checks and all(c.passed for c in checks), [c for c in checks if not c.passed]
 
-
-# --- qubit ordering --------------------------------------------------------- #
 
 def test_x_on_qubit_0_sets_the_least_significant_bit(backends):
     for b in backends:
@@ -72,8 +68,6 @@ def test_ghz_cannot_detect_reversed_qubit_order():
     assert g.max_diff_up_to_global_phase(rev, psi) < TOL
 
 
-# --- helpers ---------------------------------------------------------------- #
-
 def test_global_phase_is_ignored_but_real_differences_are_not():
     rng = np.random.default_rng(1)
     a = rng.normal(size=8) + 1j * rng.normal(size=8)
@@ -90,8 +84,6 @@ def test_ghz_ops_shape():
     assert ops[0] == ("h", (0,), ())
     assert [o[1] for o in ops[1:]] == [(0, 1), (1, 2), (2, 3)]
 
-
-# --- worker guards ---------------------------------------------------------- #
 
 def test_worker_skips_sizes_that_do_not_fit_in_memory():
     rows = list(g.run_worker(g.BACKENDS["own-cpu"], [10, 11], runs=2, warmup=0,
@@ -112,8 +104,6 @@ def test_worker_stops_once_the_time_limit_would_be_exceeded():
     assert rows[0].status == "ok"   # nothing to extrapolate from yet
     assert [r.status for r in rows[1:]] == ["skipped_time_limit"] * 2
 
-
-# --- runtime predictor ------------------------------------------------------ #
 
 def test_predictor_returns_zero_without_history():
     assert g.predict_next_seconds([], 20) == 0.0

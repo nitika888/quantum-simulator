@@ -1,13 +1,6 @@
-"""H2 VQE (STO-3G, Jordan-Wigner, 4 qubits, UCCSD) on our own simulator.
+"""H2 VQE on my simulator, checked stage by stage so a failure points at its cause.
 
-Checked in order, so a failure points at the right stage:
-  1. Ordering: Hartree-Fock on our simulator reproduces PySCF's HF energy.
-  2. Hamiltonian: exact diagonalisation of our Pauli strings (full matrices
-     from the NumPy Kronecker oracle, independent of the simulator) gives
-     PySCF's FCI energy, and agrees with OpenFermion's own sparse matrix.
-  3. Gates: every Pauli-exponential circuit equals scipy's expm(i phi P), and
-     the whole UCCSD circuit equals expm of the generators applied to HF.
-  4. VQE: within chemical accuracy (1.6 mHa) of exact diagonalisation and FCI.
+Qubit order (HF vs PySCF), Hamiltonian (exact diagonalisation vs FCI), gates (vs expm), VQE.
 """
 
 import itertools
@@ -102,9 +95,8 @@ def test_every_pauli_exponential_matches_expm():
 
 @pytest.mark.parametrize("params", [(0.3, -0.7), (-1.1, 0.2), (0.0, -0.0559)])
 def test_uccsd_circuit_equals_expm_of_generators(params):
-    # Our circuit applies the Pauli terms of each generator one by one. That
-    # equals expm of the whole generator only if those terms commute, which
-    # this checks along with the gate sequence.
+    # The circuit applies each generator's Pauli terms one by one: equal to expm of
+    # the generator only if they commute, so this checks that too.
     psi = np.zeros(16, dtype=complex)
     psi[0b0011] = 1.0  # Hartree-Fock
     for theta, gen in zip(params, v.uccsd_generators()):

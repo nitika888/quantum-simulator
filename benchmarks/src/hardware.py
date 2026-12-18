@@ -1,8 +1,4 @@
-"""Hardware detection and memory accounting for the benchmarks.
-
-Everything here is read at runtime, so the same code runs on an Apple Silicon
-Mac (no NVIDIA GPU) and on a Colab T4, and reports which one it ran on.
-"""
+"""Hardware detection and memory accounting, read at runtime so one codebase runs on a Mac or a Colab T4."""
 
 from __future__ import annotations
 
@@ -55,11 +51,8 @@ def total_ram_bytes() -> int:
 
 
 def free_ram_bytes() -> int | None:
-    """Memory a new allocation can get without swapping.
-
-    Linux: MemAvailable. macOS: free + inactive + speculative + purgeable pages
-    from vm_stat (memory the kernel hands out without paging anything to disk).
-    """
+    """Memory available without swapping: Linux MemAvailable; macOS free + inactive +
+    speculative + purgeable pages from vm_stat."""
     meminfo = Path("/proc/meminfo")
     if meminfo.exists():
         m = re.search(r"^MemAvailable:\s+(\d+)\s+kB", meminfo.read_text(), re.M)
