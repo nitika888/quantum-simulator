@@ -1,5 +1,0 @@
-{
-  // Let the C/C++ extension use CMake's per-file compile commands, so it
-  // knows the include paths of downloaded dependencies like GoogleTest.
-  "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json"
-}
