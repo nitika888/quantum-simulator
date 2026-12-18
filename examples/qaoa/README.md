@@ -1,6 +1,6 @@
 # QAOA max-cut, and my simulator checked against Qiskit Aer
 
-- **QAOA** (2 layers, on Aer) finds the best cut, 5 of 6 edges, on a 5-node graph: 53.2% of 10,000 samples are optimal cuts, against 12.5% (4 of 32) for random guessing.
+- **QAOA** (2 layers, on Aer) finds the best cut, 5 of 6 edges, on a 5-node graph: about 40% of 10,000 samples are optimal cuts (median over 20 seeds; 53.2% at the default seed 42), against 12.5% (4 of 32) for random guessing.
 - **Accuracy:** my C++ simulator (`qsim`) and Aer agree to at most **2.2e-16** in every probability, on 7 circuits up to 18 qubits, including the QAOA circuit.
 - **Speed** (GHZ, Apple M5 Pro, 18 threads each): qsim is faster at 4-15 qubits (108x at 4) and at 19-20 (1.24x at 20); **Aer is faster at 16-18** (1.6x at 17).
 
@@ -24,6 +24,8 @@ four optimal splits, each cutting 5 edges. Bitstrings are printed Qiskit-style, 
 
 ![distribution](results/qaoa_distribution.png)
 
+Results at the default seed 42:
+
 | | value |
 |---|---:|
 | QAOA cut (most likely bitstring) | 5 |
@@ -39,7 +41,8 @@ the Estimator, so Aer estimates the cost from 1024 shots, and that noise steers 
 seeds are fixed (`--seed`, default 42), so a run repeats exactly. Across seeds 0-19 the
 most likely bitstring was an optimal cut in 16 of 20 runs (cut 4 in the other 4), and the
 sampled probability of an optimal cut ranged from 0.347 to 0.458, median 0.405. Seed 42,
-chosen before looking, is above that range. To reproduce the spread:
+chosen before looking, is above that range, so read 0.405 as the typical value. To reproduce
+the spread:
 
 ```
 for s in $(seq 0 19); do python maxcut_qaoa.py --seed $s | tail -4; done
